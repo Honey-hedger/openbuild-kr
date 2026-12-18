@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3efe6;
+  --card: #fffdf8;
+  --ink: #1b1914;
+  --muted: #5e574e;
+  --line: #e0d6c8;
+  --accent: #9f3b16;
+  --good: #145c38;
+  --warn: #8a5a00;
+  --hard: #8d2f2f;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-hard: var(--hard);
+  --font-sans: var(--font-noto), "Noto Sans KR", sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-noto), "Noto Sans KR", sans-serif;
+}
+
+::selection {
+  background: #f0d2c4;
+}
