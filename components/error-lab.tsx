@@ -44,10 +44,16 @@ export function ErrorLab({ context }: { context: GuideContext }) {
   }, [copied]);
 
   return (
-    <section id="error-119" className="scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-6">
-      <h2 className="text-xl font-semibold tracking-tight">에러 119</h2>
+    <section
+      id="error-119"
+      aria-labelledby="error-119-title"
+      className="scroll-mt-20 rounded-xl border border-line bg-card p-5 sm:p-6"
+    >
+      <h2 id="error-119-title" className="text-2xl leading-[1.35] font-semibold tracking-tight">
+        에러 119
+      </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
-        초보자가 자주 보는 오류 {ERROR_PATTERNS.length}가지를 먼저 맞춰 보고, 선택한 AI 도구용 디버깅 프롬프트를
+        초보자가 자주 보는 오류 <span className="tabular-nums">{ERROR_PATTERNS.length}</span>가지를 먼저 맞춰 보고, 선택한 AI 도구용 디버깅 프롬프트를
         만듭니다. 로그는 서버로 보내지 않습니다.
       </p>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="AI 도구">
@@ -55,8 +61,8 @@ export function ErrorLab({ context }: { context: GuideContext }) {
           <button
             key={id}
             type="button"
-            className={`min-h-11 rounded-full border px-4 text-sm ${
-              tool === id ? "border-ink bg-ink text-white" : "border-line"
+            className={`min-h-11 rounded-full border px-4 text-sm whitespace-nowrap transition-colors ${
+              tool === id ? "border-ink bg-ink text-white" : "border-line hover:border-ink/30 active:bg-paper"
             }`}
             aria-pressed={tool === id}
             onClick={() => writeAiTool(id)}
@@ -69,7 +75,7 @@ export function ErrorLab({ context }: { context: GuideContext }) {
         오류 로그
         <textarea
           id="error-lab-log"
-          className="mt-2 min-h-32 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none focus:border-ink"
+          className="mt-2 min-h-32 w-full rounded-lg border border-line bg-paper px-4 py-3 font-mono text-base leading-6 font-normal outline-none focus:border-accent focus:bg-card focus:ring-3 focus:ring-accent/15"
           value={errorText}
           maxLength={8000}
           placeholder="예: python: command not found"
@@ -77,19 +83,19 @@ export function ErrorLab({ context }: { context: GuideContext }) {
         />
       </label>
       {match ? (
-        <div className="mt-4 rounded-2xl bg-paper p-4">
-          <p className="text-sm font-medium">{match.titleKo}</p>
+        <div className="mt-4 rounded-lg border border-line p-4">
+          <p className="text-sm font-semibold">{match.titleKo}</p>
           <p className="mt-2 text-sm leading-6">{match.plainCauseKo}</p>
         </div>
       ) : null}
       {prompt ? (
-        <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl bg-paper p-3 font-sans text-xs leading-5">
+        <pre className="mt-3 max-h-56 overflow-auto overscroll-contain rounded-lg bg-paper p-3 font-sans text-xs leading-5 whitespace-pre-wrap">
           {prompt}
         </pre>
       ) : null}
       <button
         type="button"
-        className="mt-4 h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-40"
+        className="mt-4 min-h-11 w-full rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors hover:bg-ink/85 active:bg-ink/75 disabled:bg-ink/25 sm:w-auto"
         disabled={!prompt}
         onClick={() => {
           void copyText(prompt).then(setCopied);
