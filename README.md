@@ -1,28 +1,28 @@
 # openbuild kr
 
-로그인 없이, 한국어로 찾고 둘러보는 오픈소스 디렉터리입니다. 검증된 GitHub 저장소, 실시간 README 분석, 3단계 시작 가이드, 쓰는 AI 도구에 붙여 넣을 프롬프트를 한곳에서 이어 줍니다.
+로그인 없이, 한국어로 찾고 둘러보는 오픈소스 스토어입니다. 스토어 탐색, 저장소 상세와 실시간 README 분석, 4단계 시작 가이드, 맞춤 추천, 에러 119를 페이지로 나눕니다.
 
-A Korean-first, no-login directory. Browse a curated gallery immediately, search in Korean, open a live README analysis, and copy a starter guide for the AI tool you already use.
+A Korean-first, no-login store. Browse the catalog, open a repo page with live README analysis, follow a 4-step starter wizard, ask for a recommendation, or diagnose an error on its own page.
 
 ## 무엇을 하나요
 
-- 첫 화면부터 탐색 갤러리, 카테고리, 난이도, 정렬을 볼 수 있습니다. 3문항 설문 화면은 없습니다.
-- 한 줄 검색과 예시 칩. 실행 환경·코딩 경험·운영 방식은 검색창 아래 필터입니다.
-- `POST /api/recommend`가 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
+- `/`에서 60개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러봅니다.
+- `/repo/[owner]/[name]`에서 카탈로그 소개와 `POST /api/repo-detail` 실시간 README 분석을 봅니다. 추천이 돌려준 공개 `owner/name`도 같습니다.
+- `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치, 스타터 규칙, 첫 프롬프트를 한 단계씩 진행합니다.
+- `/recommend`에서 상황을 입력하면 `POST /api/recommend`가 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
 - 키가 없거나 GitHub가 한도에 걸리면, 문서·금융·영상·자동화·에이전트·노트에 걸친 60개 실제 저장소 목록으로 고릅니다.
-- `POST /api/repo-detail`이 공개 저장소의 메타데이터와 README를 읽고, 설치 명령·준비물·발췌를 키 없이 정리합니다.
-- Cursor, Claude Code, ChatGPT, Claude, Grok 중 고른 도구에 맞춘 3단계 프롬프트와 스타터 규칙(`CLAUDE.md`, `.cursorrules`, 범용 지시문).
-- 에러 119: 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 로그는 서버로 보내지 않습니다.
+- `/error-119`에서 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 로그는 서버로 보내지 않습니다.
+- Cursor, Claude Code, ChatGPT, Claude, Grok은 같은 역할입니다. 스타터 규칙은 `CLAUDE.md`, `.cursorrules`, 범용 지시문입니다.
 
 ## What it does
 
-- Instant gallery, category tabs, and difficulty chips, with no account and no three-question wall.
-- One search field, example chips, and inline filters for runtime, experience, and hosting.
-- `POST /api/recommend` turns the Korean request into English keywords and queries the GitHub REST Search API. `GITHUB_TOKEN` is optional.
+- `/` is the store home: category sidebar, difficulty chips, sort, and search over 60 verified repositories.
+- `/repo/[owner]/[name]` shows catalog notes plus a live README analysis from `POST /api/repo-detail`, including public repos returned by recommend.
+- `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare install commands, copy a starter rule file, then copy the first prompt.
+- `/recommend` turns a Korean request into English keywords and queries the GitHub REST Search API. `GITHUB_TOKEN` is optional.
 - With no keys, or when GitHub rate-limits, a built-in catalog of 60 real repositories covers docs, finance, video, automation, agents, and notes.
-- `POST /api/repo-detail` fetches public metadata and README text, then extracts install commands, requirements, and a plain-text excerpt without a model key.
-- A 3-step checklist whose prompts match Cursor, Claude Code, ChatGPT, Claude, or Grok, plus copyable starter rules. Checks stay in `localStorage`.
-- Error 119 matches a pasted log against known beginner errors, then builds a debugging prompt in the browser. The log is not uploaded.
+- `/error-119` matches a pasted log against known beginner errors, then builds a debugging prompt in the browser. The log is not uploaded.
+- Cursor, Claude Code, ChatGPT, Claude, and Grok stay equal. Starter rules are `CLAUDE.md`, `.cursorrules`, or a generic instruction file.
 
 ## 시작하기 / Quick start
 

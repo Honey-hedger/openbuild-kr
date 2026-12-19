@@ -1,5 +1,5 @@
-import { BuilderApp } from "@/components/builder-app";
+import { StoreHome } from "@/components/store-home";
 
 export default function Home() {
-  return <BuilderApp />;
+  return <StoreHome />;
 }

@@ -1,0 +1,186 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CategoryIconTile } from "@/components/category-icon";
+import { StoreCard } from "@/components/store-card";
+import { GALLERY_CARDS, searchStore } from "@/lib/gallery";
+import {
+  GALLERY_CATEGORIES,
+  GALLERY_DIFFICULTIES,
+  SORT_OPTIONS,
+  type GalleryCategory,
+  type GalleryDifficulty,
+  type SortOption,
+} from "@/lib/types";
+
+export function StoreHome() {
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<GalleryCategory>("all");
+  const [difficulty, setDifficulty] = useState<GalleryDifficulty>("all");
+  const [sort, setSort] = useState<SortOption>("popular");
+
+  const cards = useMemo(
+    () => searchStore({ query, category, difficulty, sort }),
+    [query, category, difficulty, sort],
+  );
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  function resetFilters() {
+    setQuery("");
+    setCategory("all");
+    setDifficulty("all");
+    setSort("popular");
+  }
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <section className="max-w-3xl">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
+          한국어로 고르는 오픈소스 스토어
+        </h1>
+        <p className="mt-3 text-sm leading-7 text-body sm:text-base">
+          검증된 공개 저장소를 카테고리와 난이도로 둘러보고, 카드를 눌러 상세와 시작 가이드로 이어 갑니다.
+        </p>
+        <label className="mt-6 block" htmlFor="store-search">
+          <span className="sr-only">스토어 검색</span>
+          <div className="flex min-h-14 items-center gap-3 rounded-[10px] border border-line bg-elevated px-4 focus-within:border-line-strong">
+            <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <input
+              ref={searchRef}
+              id="store-search"
+              data-testid="store-search"
+              className="h-14 w-full bg-transparent text-base text-ink outline-none placeholder:text-ash"
+              value={query}
+              maxLength={400}
+              placeholder="저장소 이름, 하는 일, 스택으로 찾기"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <kbd className="hidden rounded-md border border-line px-2 py-1 text-xs text-muted sm:inline">/</kbd>
+          </div>
+        </label>
+      </section>
+
+      <div className="mt-8 lg:grid lg:grid-cols-[220px_1fr] lg:gap-8">
+        <aside className="hidden lg:block">
+          <p className="px-2 text-xs font-medium text-muted">카테고리</p>
+          <div className="mt-2 space-y-1" role="tablist" aria-label="카테고리">
+            {GALLERY_CATEGORIES.map((item) => {
+              const selected = category === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm ${
+                    selected ? "bg-elevated text-ink" : "text-muted"
+                  }`}
+                  onClick={() => setCategory(item.id)}
+                >
+                  <CategoryIconTile category={item.id} size="sm" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        <section>
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 tab-scroll lg:hidden" role="tablist" aria-label="카테고리">
+            {GALLERY_CATEGORIES.map((item) => {
+              const selected = category === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm ${
+                    selected ? "border border-line-strong bg-elevated text-ink" : "border border-line bg-card text-body"
+                  }`}
+                  onClick={() => setCategory(item.id)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {GALLERY_DIFFICULTIES.map((item) => {
+                const selected = difficulty === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm ${
+                      selected ? "border border-line-strong bg-elevated text-ink" : "border border-line text-muted"
+                    }`}
+                    aria-pressed={selected}
+                    onClick={() => setDifficulty(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-3">
+              <p className="text-sm text-muted">
+                <span className="tabular-nums">{GALLERY_CARDS.length}</span>개 중{" "}
+                <span className="tabular-nums">{cards.length}</span>개
+              </p>
+              <label className="sr-only" htmlFor="store-sort">
+                정렬
+              </label>
+              <select
+                id="store-sort"
+                className="min-h-11 rounded-lg border border-line bg-elevated px-3 text-sm text-ink"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortOption)}
+              >
+                {SORT_OPTIONS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {cards.length === 0 ? (
+            <div className="mt-8 rounded-[10px] border border-line bg-card p-6">
+              <p className="text-sm text-body">조건에 맞는 저장소가 없어요.</p>
+              <button
+                type="button"
+                className="ghost-btn mt-4 inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm"
+                onClick={resetFilters}
+              >
+                필터 초기화
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {cards.map((project) => (
+                <StoreCard key={project.id} project={project} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

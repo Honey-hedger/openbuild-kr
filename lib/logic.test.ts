@@ -3,7 +3,8 @@ import test from "node:test";
 import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
 import { ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
-import { filterGallery, GALLERY_CARDS } from "./gallery";
+import { filterGallery, GALLERY_CARDS, searchStore } from "./gallery";
+import { parseRepoRoute, repoHref } from "./repo-route";
 import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
 import { parseReadme } from "./readme-parse";
 import { SEED_REPOS } from "./seed-catalog";
@@ -354,6 +355,18 @@ Requires Python 3.11 and a .env key.
   assert.ok(parsed.requirements.includes("Python"));
   assert.equal(parsed.excerpt.includes("<script>"), false);
   assert.equal(parsed.excerpt.includes("alert(1)"), true);
+});
+
+test("store search filters the catalog and repo routes stay safe", () => {
+  const all = searchStore({ query: "", category: "all", difficulty: "all", sort: "popular" });
+  assert.equal(all.length, 60);
+  const pdf = searchStore({ query: "pdfplumber", category: "all", difficulty: "all", sort: "popular" });
+  assert.equal(pdf[0]?.id, "jsvine/pdfplumber");
+  assert.equal(pdf.length < 10, true);
+  assert.equal(parseRepoRoute("jsvine", "pdfplumber"), "jsvine/pdfplumber");
+  assert.equal(parseRepoRoute("..", "pdfplumber"), null);
+  assert.equal(parseRepoRoute("jsvine", ".."), null);
+  assert.equal(repoHref("jsvine/pdfplumber"), "/repo/jsvine/pdfplumber");
 });
 
 test("starter kit stays tool-neutral and includes stack hints", () => {
