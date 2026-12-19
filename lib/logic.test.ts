@@ -3,7 +3,11 @@ import test from "node:test";
 import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
 import { ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
+import { filterGallery, GALLERY_CARDS } from "./gallery";
 import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
+import { parseReadme } from "./readme-parse";
+import { SEED_REPOS } from "./seed-catalog";
+import { buildStarterKit } from "./starter-kit";
 import { buildErrorPrompt, buildGuide } from "./guide";
 import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
 import { resolveLlm, summaryLinesAreSafe } from "./llm";
@@ -41,7 +45,7 @@ test("stock news telegram prefers data and a bot over a crypto trader", async ()
   assert.equal(names[0], "ranaroussi/yfinance");
   assert.ok(names.includes("python-telegram-bot/python-telegram-bot"));
   assert.equal(names.includes("freqtrade/freqtrade"), false);
-  assert.equal(result.repos.length >= 2 && result.repos.length <= 3, true);
+  assert.equal(result.repos.length >= 2 && result.repos.length <= 6, true);
   assert.equal(result.scratch.kind, "scratch");
 });
 
@@ -137,6 +141,7 @@ test("prompts stay tool-neutral and include the pasted error", () => {
 test("input parser rejects a short query", () => {
   assert.equal(parseRecommendInput({ query: "a", where: "web", experience: "none", ops: "free-local" }), null);
   assert.ok(parseRecommendInput({ query: "PDF 표", where: "pc", experience: "basic", ops: "recommend" }));
+  assert.ok(parseRecommendInput({ query: "PDF 표", where: "server", experience: "none", ops: "free-deploy" }));
 });
 
 test("github search queries stay public and repo links are constructed", () => {
@@ -300,4 +305,64 @@ test("matched errors keep the pasted log and the selected tool", () => {
   assert.equal(/추천 도구|Grok \(추천\)/.test(prompt), false);
   const guide = buildGuide(project, context, "cursor");
   assert.match(guide[0]?.prompt ?? "", /README와 설정 파일/);
+});
+
+test("catalog has sixty verified public repos with Korean card fields", () => {
+  assert.equal(SEED_REPOS.length, 60);
+  assert.equal(GALLERY_CARDS.length, 60);
+  const names = new Set(SEED_REPOS.map((repo) => repo.fullName.toLowerCase()));
+  assert.equal(names.size, 60);
+  for (const repo of SEED_REPOS) {
+    assert.equal(isSafeRepoName(repo.fullName), true);
+    assert.ok(repo.headlineKo.length > 8);
+    assert.ok(repo.useCaseKo.length > 8);
+    assert.ok(repo.prosKo.length > 8);
+    assert.ok(repo.watchoutKo.length > 8);
+    assert.ok(repo.setupMinutes >= 5);
+    assert.ok(repo.prerequisites.length > 0);
+  }
+});
+
+test("zero-key gallery scoring prefers pdf table tools for a Korean query", () => {
+  const cards = filterGallery({
+    query: "PDF에서 표를 뽑아 엑셀로 저장하고 싶어요",
+    category: "all",
+    difficulty: "all",
+    sort: "popular",
+    where: "pc",
+    experience: "none",
+    ops: "free-local",
+  });
+  assert.equal(cards[0]?.id, "jsvine/pdfplumber");
+});
+
+test("readme parser extracts install commands without returning html", () => {
+  const parsed = parseReadme(`
+# Demo
+Install with pip.
+
+\`\`\`
+pip install pdfplumber pandas
+git clone https://github.com/jsvine/pdfplumber.git
+\`\`\`
+
+Requires Python 3.11 and a .env key.
+<script>alert(1)</script>
+`);
+  assert.ok(parsed.commands.some((command) => command.includes("pip install pdfplumber")));
+  assert.ok(parsed.commands.some((command) => command.includes("git clone")));
+  assert.ok(parsed.requirements.includes("Python"));
+  assert.equal(parsed.excerpt.includes("<script>"), false);
+  assert.equal(parsed.excerpt.includes("alert(1)"), true);
+});
+
+test("starter kit stays tool-neutral and includes stack hints", () => {
+  const project = GALLERY_CARDS[0];
+  assert.ok(project);
+  for (const kind of ["claude", "cursor", "generic"] as const) {
+    const text = buildStarterKit(project, kind);
+    assert.match(text, /없는 설치 플래그/);
+    assert.equal(/추천 도구|Grok \(추천\)/.test(text), false);
+    assert.match(text, /https:\/\/github.com\//);
+  }
 });

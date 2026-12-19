@@ -1,6 +1,9 @@
 import "server-only";
 
+import { isSafeRepoName, publicRepoUrl } from "./github-name";
 import { readJsonLimited } from "./read-limited";
+
+export { isSafeRepoName, publicRepoUrl };
 
 export type LiveRepo = {
   fullName: string;
@@ -19,20 +22,9 @@ export type SearchOutcome =
   | { ok: true; repos: LiveRepo[] }
   | { ok: false; reason: "rate" | "auth" | "error" };
 
-const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
 const cache = new Map<string, { at: number; value: SearchOutcome }>();
 const POSITIVE_TTL = 10 * 60 * 1000;
 const NEGATIVE_TTL = 60 * 1000;
-
-export function isSafeRepoName(name: string): boolean {
-  if (!SAFE_NAME.test(name)) return false;
-  return name.split("/").every((part) => part !== "." && part !== ".." && !part.includes(".."));
-}
-
-export function publicRepoUrl(fullName: string): string | null {
-  if (!isSafeRepoName(fullName)) return null;
-  return `https://github.com/${fullName}`;
-}
 
 export function buildSearchQueries(keywords: string[]): string[] {
   const terms = keywords.filter(Boolean);

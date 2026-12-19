@@ -1,4 +1,4 @@
-import { clientIp, recommendRateLimit } from "@/lib/rate-limit";
+import { apiRateLimit, clientIp } from "@/lib/rate-limit";
 import { recommend } from "@/lib/recommend";
 import {
   BodyTooLargeError,
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return json({ error: "이 사이트에서만 요청할 수 있습니다." }, 403);
   }
 
-  const limited = recommendRateLimit.consume(clientIp(request.headers));
+  const limited = apiRateLimit.consume(clientIp(request.headers));
   if (!limited.ok) {
     return json(
       { error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },

@@ -10,13 +10,13 @@ const noto = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: "openbuild kr — 한국어로 고르는 오픈소스",
+  title: "openbuild.kr — 한국어 오픈소스 디렉터리",
   description:
-    "로그인 없이 만들고 싶은 것을 한국어로 말하면, GitHub 오픈소스와 작은 새 프로젝트, 그리고 쓰는 AI 도구에 붙여 넣을 프롬프트까지 이어 줍니다.",
+    "로그인 없이 한국어로 찾고, 검증된 GitHub 저장소와 README 분석, 시작 가이드까지 이어 주는 개발자·빌더 디렉터리입니다.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f3efe6",
+  themeColor: "#f6f7f9",
   width: "device-width",
   initialScale: 1,
 };

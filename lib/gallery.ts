@@ -1,0 +1,140 @@
+import { classifyQuery } from "./classify";
+import { publicRepoUrl } from "./github-name";
+import { scoreRepo } from "./score";
+import { SEED_REPOS, type SeedRepo } from "./seed-catalog";
+import type {
+  Experience,
+  GalleryCategory,
+  GalleryDifficulty,
+  Ops,
+  ProjectCard,
+  SortOption,
+  Where,
+} from "./types";
+
+export function galleryCategoryOf(categories: readonly string[]): GalleryCategory {
+  if (categories.includes("pdf")) return "pdf";
+  if (categories.includes("youtube") || categories.includes("audio")) return "media";
+  if (categories.includes("finance")) return "finance";
+  if (categories.includes("web") || categories.includes("messenger") || categories.includes("shopping")) {
+    return "automation";
+  }
+  if (categories.includes("agent")) return "agent";
+  return "productivity";
+}
+
+export function seedToCard(repo: SeedRepo): ProjectCard {
+  return {
+    kind: "repo",
+    id: repo.fullName,
+    title: repo.fullName,
+    url: publicRepoUrl(repo.fullName),
+    summaryKo: repo.summaryKo,
+    difficulty: repo.difficulty,
+    stars: repo.stars,
+    updatedAt: repo.pushedAt,
+    license: repo.license,
+    language: repo.language,
+    form: repo.form,
+    prerequisites: repo.prerequisites,
+    stack: repo.stack,
+    install: repo.install,
+    run: repo.run,
+    note: repo.note,
+    files: repo.files,
+    stepPrompts: repo.stepPrompts,
+    headlineKo: repo.headlineKo,
+    useCaseKo: repo.useCaseKo,
+    prosKo: repo.prosKo,
+    watchoutKo: repo.watchoutKo,
+    setupMinutes: repo.setupMinutes,
+    highlightsKo: repo.highlightsKo,
+    categories: repo.categories,
+  };
+}
+
+export const GALLERY_CARDS: ProjectCard[] = SEED_REPOS.map(seedToCard);
+
+function matchesCategory(card: ProjectCard, category: GalleryCategory): boolean {
+  if (category === "all") return true;
+  return galleryCategoryOf(card.categories ?? []) === category;
+}
+
+function matchesDifficulty(card: ProjectCard, difficulty: GalleryDifficulty): boolean {
+  return difficulty === "all" || card.difficulty === difficulty;
+}
+
+function sortCards(cards: ProjectCard[], sort: SortOption): ProjectCard[] {
+  const copy = [...cards];
+  if (sort === "updated") {
+    copy.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || (b.stars ?? 0) - (a.stars ?? 0));
+    return copy;
+  }
+  if (sort === "beginner") {
+    const rank = { beginner: 0, intermediate: 1, advanced: 2 };
+    copy.sort(
+      (a, b) =>
+        rank[a.difficulty] - rank[b.difficulty] ||
+        (a.setupMinutes ?? 99) - (b.setupMinutes ?? 99) ||
+        (b.stars ?? 0) - (a.stars ?? 0),
+    );
+    return copy;
+  }
+  copy.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0));
+  return copy;
+}
+
+export function filterGallery(args: {
+  query: string;
+  category: GalleryCategory;
+  difficulty: GalleryDifficulty;
+  sort: SortOption;
+  where: Where;
+  experience: Experience;
+  ops: Ops;
+}): ProjectCard[] {
+  const filtered = GALLERY_CARDS.filter(
+    (card) => matchesCategory(card, args.category) && matchesDifficulty(card, args.difficulty),
+  );
+  const query = args.query.trim();
+  if (query.length < 2) return sortCards(filtered, args.sort);
+
+  const classified = classifyQuery(query);
+  const now = new Date("2026-12-19T00:00:00Z");
+  return filtered
+    .map((card) => {
+      const seed = SEED_REPOS.find((repo) => repo.fullName === card.id);
+      const score = seed
+        ? scoreRepo(
+            {
+              fullName: seed.fullName,
+              description: seed.description,
+              stars: seed.stars,
+              pushedAt: seed.pushedAt,
+              categories: seed.categories,
+              tags: seed.tags,
+              difficulty: seed.difficulty,
+              form: seed.form,
+              heavy: seed.heavy,
+              needsPaidApi: seed.needsPaidApi,
+              extraSetup: seed.extraSetup,
+              curated: true,
+              koreanText: [seed.headlineKo, seed.useCaseKo, seed.prosKo, seed.watchoutKo, ...seed.summaryKo].join(" "),
+            },
+            {
+              category: classified.category,
+              extraCategories: classified.extraCategories,
+              keywords: classified.keywords,
+              tags: classified.tags,
+              where: args.where,
+              experience: args.experience,
+              ops: args.ops,
+              now,
+            },
+          )
+        : 0;
+      return { card, score };
+    })
+    .sort((a, b) => b.score - a.score || (b.card.stars ?? 0) - (a.card.stars ?? 0))
+    .map((item) => item.card);
+}
