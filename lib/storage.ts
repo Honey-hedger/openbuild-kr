@@ -1,3 +1,4 @@
+import { isSafeRepoName } from "./github-name";
 import { DEFAULT_AI_TOOL, isAiTool, isLlmProvider, type AiTool, type LlmProvider } from "./types";
 
 const LLM_KEY = "openbuild-kr:llm:v1";
@@ -121,12 +122,16 @@ export function writeAiTool(tool: AiTool) {
   emit(toolListeners);
 }
 
-export function checkStorageKey(projectId: string, query: string): string {
+function hashText(text: string): string {
   let hash = 0;
-  for (let index = 0; index < query.length; index += 1) {
-    hash = (hash * 31 + query.charCodeAt(index)) >>> 0;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
   }
-  return `openbuild-kr:checks:${encodeURIComponent(projectId)}:${hash.toString(36)}`;
+  return hash.toString(36);
+}
+
+export function checkStorageKey(projectId: string, query: string): string {
+  return `openbuild-kr:checks:${encodeURIComponent(projectId)}:${hashText(query)}`;
 }
 
 export type StepChecks = {
@@ -176,6 +181,7 @@ export function writeChecks(projectId: string, query: string, checks: StepChecks
   browserStore("local")?.setItem(checkStorageKey(projectId, query), JSON.stringify(checks));
   checkCache.set(checkStorageKey(projectId, query), checks);
   emit(checkListeners);
+  emit(bookmarkListeners);
 }
 
 function wipePrefixed(store: Storage | null) {
@@ -188,9 +194,102 @@ function wipePrefixed(store: Storage | null) {
   for (const key of keys) store.removeItem(key);
 }
 
+/* ---------- Bookmarks (localStorage, no account) ---------- */
+
+const BOOKMARK_KEY = "openbuild-kr:bookmarks:v1";
+const BOOKMARK_LIMIT = 200;
+const EMPTY_BOOKMARKS: readonly string[] = Object.freeze([]);
+const bookmarkListeners = new Set<() => void>();
+let bookmarkSnapshot: readonly string[] | undefined;
+
+export function parseBookmarks(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    for (const item of parsed) {
+      if (typeof item === "string" && isSafeRepoName(item)) seen.add(item);
+      if (seen.size >= BOOKMARK_LIMIT) break;
+    }
+    return [...seen];
+  } catch {
+    return [];
+  }
+}
+
+export function subscribeBookmarks(listener: () => void) {
+  bookmarkListeners.add(listener);
+  return () => bookmarkListeners.delete(listener);
+}
+
+export function getBookmarksSnapshot(): readonly string[] {
+  if (bookmarkSnapshot === undefined) {
+    const list = parseBookmarks(browserStore("local")?.getItem(BOOKMARK_KEY) ?? null);
+    bookmarkSnapshot = list.length > 0 ? list : EMPTY_BOOKMARKS;
+  }
+  return bookmarkSnapshot;
+}
+
+export function getBookmarksServerSnapshot(): readonly string[] {
+  return EMPTY_BOOKMARKS;
+}
+
+/** Adds or removes one repo. Returns true when the repo is now saved. */
+export function toggleBookmark(fullName: string): boolean {
+  if (!isSafeRepoName(fullName)) return false;
+  const current = getBookmarksSnapshot();
+  const saved = !current.includes(fullName);
+  const next = saved ? [fullName, ...current].slice(0, BOOKMARK_LIMIT) : current.filter((item) => item !== fullName);
+  const store = browserStore("local");
+  try {
+    if (next.length > 0) store?.setItem(BOOKMARK_KEY, JSON.stringify(next));
+    else store?.removeItem(BOOKMARK_KEY);
+  } catch {
+    // Storage full or blocked: keep the in-memory list for this visit.
+  }
+  bookmarkSnapshot = next.length > 0 ? next : EMPTY_BOOKMARKS;
+  emit(bookmarkListeners);
+  return saved;
+}
+
+/* ---------- Wizard progress (localStorage, resume after reload) ---------- */
+
+export type WizardKind = "scratch" | "start";
+
+export function wizardStorageKey(kind: WizardKind, scope: string): string {
+  // The goal text is hashed so it is not repeated verbatim in storage keys.
+  return `openbuild-kr:wizard:v1:${kind}:${hashText(scope)}`;
+}
+
+/** Reads a saved wizard record. The caller validates every field it uses. */
+export function readWizard(kind: WizardKind, scope: string): Record<string, unknown> | null {
+  try {
+    const raw = browserStore("local")?.getItem(wizardStorageKey(kind, scope));
+    if (!raw || raw.length > 4000) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeWizard(kind: WizardKind, scope: string, value: Record<string, unknown>) {
+  try {
+    browserStore("local")?.setItem(wizardStorageKey(kind, scope), JSON.stringify({ ...value, savedAt: Date.now() }));
+  } catch {
+    // Storage full or blocked: progress simply is not resumed.
+  }
+}
+
+export function clearWizard(kind: WizardKind, scope: string) {
+  browserStore("local")?.removeItem(wizardStorageKey(kind, scope));
+}
+
 export function clearAllUserState() {
   wipePrefixed(browserStore("local"));
   wipePrefixed(browserStore("session"));
+  bookmarkSnapshot = EMPTY_BOOKMARKS;
   llmSnapshot = null;
   llmSnapshotReady = true;
   toolSnapshot = DEFAULT_AI_TOOL;
@@ -198,4 +297,5 @@ export function clearAllUserState() {
   emit(llmListeners);
   emit(toolListeners);
   emit(checkListeners);
+  emit(bookmarkListeners);
 }

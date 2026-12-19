@@ -133,6 +133,10 @@ body {
   transition: border-color 120ms ease;
 }
 
+.progress-fill {
+  transition: width 200ms ease;
+}
+
 .safe-x {
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
@@ -167,6 +171,11 @@ body {
 
   .ghost-btn:hover {
     border-color: var(--card-hover);
+  }
+
+  .bookmark-btn:hover {
+    color: var(--ink);
+    background: var(--elevated);
   }
 
   .cta-btn:hover {

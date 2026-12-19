@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { CopyButton } from "@/components/copy-button";
+import { OriginCrumb, StartGuideLink } from "@/components/goal-links";
 import { formatDate, formatStars } from "@/lib/format";
 import { llmRequestHeaders } from "@/lib/llm-headers";
-import { githubHref, startHref } from "@/lib/repo-route";
+import { githubHref } from "@/lib/repo-route";
 import { GALLERY_CATEGORIES } from "@/lib/types";
 import type { ProjectCard, RepoDetailResponse } from "@/lib/types";
 
@@ -21,7 +22,6 @@ export function RepoDetailView({
   const [detail, setDetail] = useState<RepoDetailResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const start = startHref(fullName);
   const github = githubHref(fullName);
   const category = catalog ? categoryOfCard(catalog) : "all";
   const categoryLabel = GALLERY_CATEGORIES.find((item) => item.id === category)?.label ?? "스토어";
@@ -93,9 +93,7 @@ export function RepoDetailView({
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <nav className="text-sm text-muted" aria-label="경로">
-        <Link href="/" className="inline-flex min-h-11 min-w-11 items-center hover:text-ink">
-          스토어
-        </Link>
+        <OriginCrumb />
         <span className="px-2 text-muted">/</span>
         <span>{categoryLabel}</span>
         <span className="px-2 text-muted">/</span>
@@ -118,10 +116,11 @@ export function RepoDetailView({
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+          <BookmarkButton fullName={fullName} label={name} bordered />
           {github ? (
             <a
-              className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
+              className="ghost-btn inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm sm:flex-none"
               href={github}
               target="_blank"
               rel="noreferrer"
@@ -130,14 +129,12 @@ export function RepoDetailView({
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
           ) : null}
-          {start ? (
-            <Link
-              href={start}
-              className="cta-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink"
-            >
-              단계별 시작 가이드 →
-            </Link>
-          ) : null}
+          <StartGuideLink
+            fullName={fullName}
+            className="cta-btn inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink sm:w-auto"
+          >
+            단계별 시작 가이드 →
+          </StartGuideLink>
         </div>
       </header>
 
@@ -305,20 +302,12 @@ export function RepoDetailView({
               </div>
             ) : null}
           </dl>
-          {start ? (
-            <Link
-              href={start}
-              className="cta-btn mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink"
-            >
-              단계별 시작 가이드 →
-            </Link>
-          ) : null}
-          <Link
-            href="/error-119"
-            className="ghost-btn mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line px-4 text-sm"
+          <StartGuideLink
+            fullName={fullName}
+            className="ghost-btn mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line-strong bg-elevated px-4 text-sm font-medium text-ink"
           >
-            에러 119
-          </Link>
+            단계별 시작 가이드 →
+          </StartGuideLink>
         </aside>
       </div>
     </main>

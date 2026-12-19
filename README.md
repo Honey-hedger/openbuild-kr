@@ -1,25 +1,29 @@
 # openbuild kr
 
-로그인 없이, 한국어로 찾고 둘러보는 오픈소스 스토어입니다. 스토어 탐색, 저장소 상세와 실시간 README 분석, 4단계 시작 가이드, 맞춤 추천, 에러 119를 페이지로 나눕니다.
+로그인 없이, 한국어로 시작하는 오픈소스 스토어입니다. 첫 화면은 "어떤 걸 만드시겠습니까?" 입력창 하나이고, 그다음 오픈소스 활용과 새로 만들기 중 한 갈래를 고른 뒤, 단계별 가이드와 에러 119로 이어집니다.
 
-A Korean-first, no-login store. Browse the catalog, open a repo page with live README analysis, follow a 4-step starter wizard, ask for a recommendation, or diagnose an error on its own page.
+A Korean-first, no-login store built as a four-step flow: one input on the home screen, a fork between reusing open source and building from scratch, a one-step-at-a-time guide, and Error 119 when something breaks.
 
 ## 무엇을 하나요
 
-- `/`에서 60개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러봅니다.
+- `/` 첫 화면에는 "어떤 걸 만드시겠습니까?"와 입력창 하나만 있습니다. 제출하면 `/explore?q=…`로 갑니다.
+- `/explore?q=…`에서 "이미 있는 오픈소스 써서 만들기"와 "AI로 처음부터 새로 만들기" 두 카드 중 하나를 고릅니다. 오픈소스를 고르면 `/explore/repos?q=…`에서 로컬 카탈로그 Top 3를 먼저 보여 주고 `POST /api/recommend` 결과로 바꿉니다. 이 API는 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
 - `/repo/[owner]/[name]`에서 카탈로그 소개와 `POST /api/repo-detail` 실시간 README 분석을 봅니다. 추천이 돌려준 공개 `owner/name`도 같습니다.
-- `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치, 스타터 규칙, 첫 프롬프트를 한 단계씩 진행합니다.
-- `/recommend`에서 상황을 입력하면 `POST /api/recommend`가 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
+- `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치·환경 준비, 스타터 규칙 복사, 내 목적에 맞게 고치는 첫 프롬프트 복사를 한 단계씩 진행합니다.
+- `/scratch?q=…`에서 실행 환경, 비용과 배포, AI 도구, MVP 폴더 구조와 보안 원칙이 담긴 스타터 규칙, 첫 설계 프롬프트를 한 단계씩 고릅니다.
+- `/store`에서 60개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러봅니다.
 - 키가 없거나 GitHub가 한도에 걸리면, 문서·금융·영상·자동화·에이전트·노트에 걸친 60개 실제 저장소 목록으로 고릅니다.
 - `/error-119`에서 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 로그는 서버로 보내지 않습니다.
 - Cursor, Claude Code, ChatGPT, Claude, Grok은 같은 역할입니다. 스타터 규칙은 `CLAUDE.md`, `.cursorrules`, 범용 지시문입니다.
 
 ## What it does
 
-- `/` is the store home: category sidebar, difficulty chips, sort, and search over 60 verified repositories.
+- `/` holds one input ("어떤 걸 만드시겠습니까?") and nothing else. Submitting goes to `/explore?q=…`.
+- `/explore?q=…` offers exactly two equal choices: reuse open source, or build from scratch with AI. The first leads to `/explore/repos?q=…`, which shows the local catalog top three and then the `POST /api/recommend` result (Korean request → English keywords → GitHub REST Search API; `GITHUB_TOKEN` is optional).
 - `/repo/[owner]/[name]` shows catalog notes plus a live README analysis from `POST /api/repo-detail`, including public repos returned by recommend.
-- `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare install commands, copy a starter rule file, then copy the first prompt.
-- `/recommend` turns a Korean request into English keywords and queries the GitHub REST Search API. `GITHUB_TOKEN` is optional.
+- `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare the environment and install commands, copy a starter rule file, then copy a first prompt that adapts the repo to your goal.
+- `/scratch?q=…` is a 5-step wizard: environment, cost and deployment, AI tool, a starter rule file with folder layout and security basics, then a first design prompt.
+- `/store` browses all 60 verified repositories by category, difficulty, sort, and search.
 - With no keys, or when GitHub rate-limits, a built-in catalog of 60 real repositories covers docs, finance, video, automation, agents, and notes.
 - `/error-119` matches a pasted log against known beginner errors, then builds a debugging prompt in the browser. The log is not uploaded.
 - Cursor, Claude Code, ChatGPT, Claude, and Grok stay equal. Starter rules are `CLAUDE.md`, `.cursorrules`, or a generic instruction file.
@@ -40,7 +44,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Name | Role |
 | --- | --- |
-| `GITHUB_TOKEN` | Optional. Higher GitHub Search rate limit. Public read is enough. |
+| `GITHUB_TOKEN` | Optional. Public read is enough. Sent only to `api.github.com` as `Authorization: Bearer`. On 401 (or a non-rate-limit 403) the token is benched for 10 minutes and the request is retried once without it; after that the local catalog is used. The value is never logged or returned. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Origin for canonical links, OG tags, `sitemap.xml`, `robots.txt`. Default `https://openbuild-kr.vercel.app`. |
 | `ALLOW_SERVER_LLM_FALLBACK` | Must be exactly `true` before any server model key is used. |
 | `GROQ_API_KEY` | Optional server key for Groq. Ignored unless the fallback flag is `true`. |
 | `GEMINI_API_KEY` | Optional server key for Gemini. Ignored unless the fallback flag is `true`. |
@@ -50,6 +55,20 @@ Open [http://localhost:3000](http://localhost:3000).
 Browser keys for OpenRouter, Groq, Gemini, and xAI are optional and equal. They default to `sessionStorage` and move to `localStorage` only when the visitor checks `이 브라우저에 기억`. They are sent as `x-llm-provider` and `x-llm-api-key` when asking for recommendations or an optional Korean README summary. The app does not write them to disk, logs, or a database. A short or invalid visitor key does not fall back to a server key. OpenRouter is browser-only. See [SECURITY.md](SECURITY.md).
 
 방문자 키(OpenRouter, Groq, Gemini, xAI)는 선택 사항이고 역할이 같습니다. 기본은 이 탭의 `sessionStorage`이고, `이 브라우저에 기억`을 켠 경우에만 `localStorage`에 남습니다. 추천 요청의 헤더로만 전달됩니다. 서버 키는 `ALLOW_SERVER_LLM_FALLBACK=true`일 때만 쓰고, 방문자가 잘못된 키를 보내면 서버 키로 바꾸지 않습니다. OpenRouter는 브라우저 키만 받습니다.
+
+## 저장함과 진행 기록 / Saved list and progress
+
+- `/store` 카드와 `/repo/[owner]/[name]`의 북마크 버튼으로 로그인 없이 저장합니다. `/store`의 `전체` / `저장함` 탭으로 거릅니다. 첫 화면 `/`에는 보여 주지 않습니다.
+- `/scratch`와 `/repo/.../start` 위자드는 고른 내용(환경, 비용, AI 도구, 단계)을 자동 저장하고, 새로 고침해도 이어서 보여 줍니다. `처음부터`로 지웁니다.
+- 둘 다 이 브라우저에만 남고, `내 키·기록 전부 지우기`가 키와 함께 전부 지웁니다.
+
+## 캐시 / Cache
+
+`lib/cache.ts` defines a small async `CacheStore` (`get`/`set`/`delete`). Today it is an in-memory TTL + LRU cache per server instance (GitHub search 10 min, failures 60 s, repo detail 5 min). Only public GitHub data goes in. A Supabase or Redis store can implement the same interface later.
+
+## 공유와 검색 / Sharing and search
+
+`app/opengraph-image.tsx` and `app/twitter-image.tsx` render a 1200×630 card at build time with a Noto Sans KR glyph subset (`assets/fonts/`). `app/sitemap.ts` lists `/`, `/store`, `/error-119` and the 60 catalog repos; `app/robots.ts` keeps `/api/` and `/explore` out of the index. Each page sets Korean title, description, canonical and share tags through `lib/page-meta.ts`.
 
 ## 추천이 고르는 법 / How a pick is made
 

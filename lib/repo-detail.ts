@@ -1,5 +1,7 @@
 import "server-only";
 
+import { serverCache } from "./cache";
+import { githubGet } from "./github-client";
 import { isSafeRepoName, publicRepoUrl } from "./github-name";
 import { resolveLlm, summarizeReadme } from "./llm";
 import { buildReadmeSummaryPrompt, parseReadme } from "./readme-parse";
@@ -10,7 +12,6 @@ import type { LlmStatus, RepoDetailResponse } from "./types";
 const README_LIMIT = 256_000;
 const META_LIMIT = 1_000_000;
 const CACHE_TTL = 5 * 60 * 1000;
-const cache = new Map<string, { at: number; value: RepoDetailResponse }>();
 
 type RepoMeta = {
   fullName: string;
@@ -23,46 +24,6 @@ type RepoMeta = {
   language: string | null;
   private: boolean;
 };
-
-function githubToken(): string | null {
-  const token = process.env.GITHUB_TOKEN?.trim();
-  if (!token || /[\r\n]/.test(token)) return null;
-  return token;
-}
-
-function githubHeaders(token: string | null, accept: string): HeadersInit {
-  const headers: Record<string, string> = {
-    Accept: accept,
-    "User-Agent": "openbuild-kr",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
-
-function combineSignals(parent: AbortSignal | undefined, ms: number): AbortSignal {
-  const timeout = AbortSignal.timeout(ms);
-  if (!parent) return timeout;
-  return AbortSignal.any([parent, timeout]);
-}
-
-function readCache(key: string): RepoDetailResponse | null {
-  const hit = cache.get(key);
-  if (!hit) return null;
-  if (Date.now() - hit.at > CACHE_TTL) {
-    cache.delete(key);
-    return null;
-  }
-  return hit.value;
-}
-
-function writeCache(key: string, value: RepoDetailResponse) {
-  if (cache.size > 40) {
-    const oldest = cache.keys().next().value;
-    if (oldest) cache.delete(oldest);
-  }
-  cache.set(key, { at: Date.now(), value });
-}
 
 function parseMeta(value: unknown): RepoMeta | null {
   if (!value || typeof value !== "object") return null;
@@ -86,12 +47,7 @@ function parseMeta(value: unknown): RepoMeta | null {
 }
 
 async function fetchMeta(fullName: string, signal?: AbortSignal): Promise<RepoMeta | null> {
-  const token = githubToken();
-  const response = await fetch(`https://api.github.com/repos/${fullName}`, {
-    headers: githubHeaders(token, "application/vnd.github+json"),
-    cache: "no-store",
-    signal: combineSignals(signal, 8000),
-  });
+  const { response } = await githubGet(`/repos/${fullName}`, { signal });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`github meta ${response.status}`);
   const payload = await readJsonLimited(response, META_LIMIT);
@@ -101,11 +57,9 @@ async function fetchMeta(fullName: string, signal?: AbortSignal): Promise<RepoMe
 }
 
 async function fetchReadme(fullName: string, signal?: AbortSignal): Promise<string> {
-  const token = githubToken();
-  const response = await fetch(`https://api.github.com/repos/${fullName}/readme`, {
-    headers: githubHeaders(token, "application/vnd.github.raw+json"),
-    cache: "no-store",
-    signal: combineSignals(signal, 8000),
+  const { response } = await githubGet(`/repos/${fullName}/readme`, {
+    accept: "application/vnd.github.raw+json",
+    signal,
   });
   if (response.status === 404) return "";
   if (!response.ok) throw new Error(`github readme ${response.status}`);
@@ -123,7 +77,9 @@ export async function loadRepoDetail(
   const url = publicRepoUrl(fullName);
   if (!url) return { error: "저장소 이름을 확인해 주세요.", status: 400 };
 
-  const cached = readCache(fullName.toLowerCase());
+  // Only the public GitHub part is cached. The visitor-key AI summary is computed per request below.
+  const cacheKey = `gh:detail:${fullName.toLowerCase()}`;
+  const cached = (await serverCache.get<RepoDetailResponse>(cacheKey)) ?? null;
   const resolved = resolveLlm(headers);
   const cred = resolved.kind === "ready" ? resolved.cred : null;
 
@@ -164,7 +120,7 @@ export async function loadRepoDetail(
         setupMinutes: seed?.setupMinutes ?? null,
         prerequisites: seed?.prerequisites ?? [],
       };
-      writeCache(fullName.toLowerCase(), base);
+      await serverCache.set(cacheKey, base, CACHE_TTL);
     } catch (error) {
       if (signal?.aborted || (error instanceof Error && error.name === "TimeoutError")) {
         return { error: "요청 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.", status: 504 };

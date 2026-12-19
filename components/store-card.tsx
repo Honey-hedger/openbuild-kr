@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
 import { formatStars, languageColor } from "@/lib/format";
 import { repoHref, splitRepoName } from "@/lib/repo-route";
@@ -26,7 +27,7 @@ export function StoreCard({
     <>
       <div className="flex items-start gap-3">
         <CategoryIconTile category={category} />
-        <div className="min-w-0 flex-1">
+        <div className={`min-w-0 flex-1 ${href ? "pr-9" : ""}`}>
           <p className="truncate text-[15px] font-semibold tracking-tight text-ink">
             {parts?.name ?? project.title}
           </p>
@@ -62,8 +63,11 @@ export function StoreCard({
   }
 
   return (
-    <Link href={href} data-testid="repo-card" className={className}>
-      {body}
-    </Link>
+    <div className="relative h-full min-w-0">
+      <Link href={href} data-testid="repo-card" className={className}>
+        {body}
+      </Link>
+      <BookmarkButton fullName={project.id} label={parts?.name ?? project.title} className="absolute right-1.5 top-1.5" />
+    </div>
   );
 }

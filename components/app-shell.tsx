@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { ConnectModal } from "@/components/connect-modal";
@@ -9,13 +10,11 @@ import { clearAllUserState, getLlmServerSnapshot, getLlmSnapshot, subscribeLlm }
 import { LLM_PROVIDER_LABEL } from "@/lib/types";
 
 const NAV = [
-  { href: "/", label: "스토어" },
-  { href: "/recommend", label: "AI 추천" },
+  { href: "/store", label: "스토어" },
   { href: "/error-119", label: "에러 119" },
 ] as const;
 
 function navActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/repo/");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -23,26 +22,30 @@ function Navbar() {
   const pathname = usePathname();
   const { openConnect } = useConnect();
   const provider = useSyncExternalStore(subscribeLlm, getLlmSnapshot, getLlmServerSnapshot);
-  const connectLabel = provider ? `${LLM_PROVIDER_LABEL[provider]} 연결됨` : "AI 연결";
+
+  const home = pathname === "/";
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-line bg-surface"
+      className={`sticky top-0 z-30 bg-canvas ${home ? "border-b border-transparent" : "border-b border-line-soft"}`}
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-[17px] font-semibold tracking-tight text-ink">
+      <div className="safe-x mx-auto flex max-w-6xl items-center gap-0.5 py-1.5 sm:gap-1">
+        <Link
+          href="/"
+          className="mr-auto inline-flex min-h-11 shrink-0 items-center text-[15px] font-semibold tracking-tight text-body"
+        >
           openbuild.kr
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="주요 페이지">
+        <nav className="flex items-center" aria-label="보조 메뉴">
           {NAV.map((item) => {
             const active = navActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`nav-link inline-flex min-h-11 items-center rounded-lg px-3 text-sm ${
-                  active ? "bg-elevated text-ink" : "text-muted"
+                className={`nav-link inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-[13px] sm:px-3 ${
+                  active ? "text-ink" : "text-ash"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
@@ -53,29 +56,26 @@ function Navbar() {
         </nav>
         <button
           type="button"
-          className="ghost-btn inline-flex min-h-11 items-center rounded-lg border border-line bg-elevated px-3 text-sm text-ink"
+          data-testid="open-connect"
+          className="nav-link inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ash sm:px-3"
           onClick={openConnect}
+          aria-label={provider ? `${LLM_PROVIDER_LABEL[provider]} 연결됨, 연결 설정 열기` : "내 AI 연결 (선택)"}
         >
-          {connectLabel}
+          {provider ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-[#59d499]" aria-hidden="true" />
+          ) : (
+            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {provider ? (
+            <>
+              <span className="sm:hidden">연결됨</span>
+              <span className="hidden sm:inline">{LLM_PROVIDER_LABEL[provider]} 연결됨</span>
+            </>
+          ) : (
+            "AI 연결"
+          )}
         </button>
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-4 pb-3 tab-scroll md:hidden" aria-label="주요 페이지">
-        {NAV.map((item) => {
-          const active = navActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm ${
-                active ? "bg-elevated text-ink" : "border border-line text-muted"
-              }`}
-              aria-current={active ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
     </header>
   );
 }
@@ -88,8 +88,8 @@ function Footer() {
       style={{ paddingBottom: "calc(2.5rem + env(safe-area-inset-bottom, 0px))" }}
     >
       <p>
-        키는 기본으로 이 탭에만 남고, 탭을 닫으면 지워집니다. &quot;이 브라우저에 기억&quot;을 켠 경우에만 브라우저에
-        남습니다. GitHub 검색과 README 조회는 서버에서 하고, 없거나 한도에 걸리면 기본 목록을 씁니다.
+        AI 키는 기본으로 이 탭을 닫으면 지워지고, &quot;이 브라우저에 기억&quot;을 켠 경우에만 남습니다. 서버에는
+        저장하지 않습니다. 키가 없거나 검색 한도에 걸리면 기본 목록으로 찾아 드려요.
       </p>
       <button
         type="button"
@@ -122,7 +122,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       >
         본문으로
       </a>
-      <Suspense fallback={<div className="h-[57px] border-b border-line bg-surface" />}>
+      <Suspense fallback={<div className="h-[57px] bg-canvas" />}>
         <Navbar />
       </Suspense>
       <div id="main">{children}</div>

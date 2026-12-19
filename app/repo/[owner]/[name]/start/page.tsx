@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { StartWizard } from "@/components/start-wizard";
-import { catalogCard, parseRepoRoute } from "@/lib/repo-route";
+import { pageMetadata } from "@/lib/page-meta";
+import { catalogCard, parseRepoRoute, repoHref } from "@/lib/repo-route";
 import { SEED_REPOS } from "@/lib/seed-catalog";
 
 type RepoParams = { owner: string; name: string };
@@ -16,16 +18,23 @@ export function generateStaticParams(): RepoParams[] {
 export async function generateMetadata({ params }: { params: Promise<RepoParams> }): Promise<Metadata> {
   const { owner, name } = await params;
   const fullName = parseRepoRoute(owner, name);
-  if (!fullName) return { title: "시작 가이드를 찾을 수 없음 — openbuild.kr" };
-  return {
-    title: `${fullName} 시작 가이드 — openbuild.kr`,
-    description: `${fullName}를 고른 AI 도구로 시작하는 4단계 가이드입니다.`,
-  };
+  if (!fullName) return { title: "시작 가이드를 찾을 수 없어요", robots: { index: false, follow: false } };
+  const href = repoHref(fullName);
+  return pageMetadata({
+    title: `${fullName} 단계별 시작 가이드`,
+    description: `${fullName}를 고른 AI 도구로 시작하는 4단계 가이드: 도구 선택, 설치 준비, 스타터 규칙, 첫 프롬프트.`,
+    path: href ? `${href}/start` : "/store",
+    index: false,
+  });
 }
 
 export default async function RepoStartPage({ params }: { params: Promise<RepoParams> }) {
   const { owner, name } = await params;
   const fullName = parseRepoRoute(owner, name);
   if (!fullName) notFound();
-  return <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />;
+  return (
+    <Suspense fallback={<main className="mx-auto min-h-[60svh] max-w-3xl px-4 py-8" aria-busy="true" />}>
+      <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />
+    </Suspense>
+  );
 }

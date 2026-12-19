@@ -1,6 +1,8 @@
 import "server-only";
 
 import { isSafeRepoName, publicRepoUrl } from "./github-name";
+import { cached } from "./cache";
+import { githubGet, hasUsableGithubToken } from "./github-client";
 import { readJsonLimited } from "./read-limited";
 
 export { isSafeRepoName, publicRepoUrl };
@@ -22,9 +24,9 @@ export type SearchOutcome =
   | { ok: true; repos: LiveRepo[] }
   | { ok: false; reason: "rate" | "auth" | "error" };
 
-const cache = new Map<string, { at: number; value: SearchOutcome }>();
 const POSITIVE_TTL = 10 * 60 * 1000;
 const NEGATIVE_TTL = 60 * 1000;
+const STATS_TTL = 10 * 60 * 1000;
 
 export function buildSearchQueries(keywords: string[]): string[] {
   const terms = keywords.filter(Boolean);
@@ -35,47 +37,6 @@ export function buildSearchQueries(keywords: string[]): string[] {
     `${terms.slice(0, 2).join(" ")} in:name,description,readme stars:>=200 archived:false fork:false is:public`,
     `${terms[0]} stars:>=200 archived:false fork:false is:public`,
   ];
-}
-
-function githubToken(): string | null {
-  const token = process.env.GITHUB_TOKEN?.trim();
-  if (!token || /[\r\n]/.test(token)) return null;
-  return token;
-}
-
-function githubHeaders(token: string | null): HeadersInit {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "openbuild-kr",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
-
-function readCache(key: string): SearchOutcome | null {
-  const hit = cache.get(key);
-  if (!hit) return null;
-  const ttl = hit.value.ok ? POSITIVE_TTL : NEGATIVE_TTL;
-  if (Date.now() - hit.at > ttl) {
-    cache.delete(key);
-    return null;
-  }
-  return hit.value;
-}
-
-function writeCache(key: string, value: SearchOutcome) {
-  if (cache.size > 40) {
-    const oldest = cache.keys().next().value;
-    if (oldest) cache.delete(oldest);
-  }
-  cache.set(key, { at: Date.now(), value });
-}
-
-function combineSignals(parent: AbortSignal | undefined, ms: number): AbortSignal {
-  const timeout = AbortSignal.timeout(ms);
-  if (!parent) return timeout;
-  return AbortSignal.any([parent, timeout]);
 }
 
 export function parseLiveRepo(value: unknown): LiveRepo | null {
@@ -104,64 +65,41 @@ export function parseLiveRepo(value: unknown): LiveRepo | null {
   };
 }
 
-async function searchOnce(query: string, token: string | null, signal?: AbortSignal): Promise<SearchOutcome> {
-  const cached = readCache(query);
-  if (cached) return cached;
-
-  const params = new URLSearchParams({
-    q: query,
-    sort: "stars",
-    order: "desc",
-    per_page: "8",
-  });
-
+async function searchOnce(query: string, signal?: AbortSignal): Promise<SearchOutcome> {
+  const params = new URLSearchParams({ q: query, sort: "stars", order: "desc", per_page: "8" });
   try {
-    const response = await fetch(`https://api.github.com/search/repositories?${params.toString()}`, {
-      headers: githubHeaders(token),
-      cache: "no-store",
-      signal: combineSignals(signal, 8000),
-    });
-
-    if (response.status === 401) {
-      const outcome: SearchOutcome = { ok: false, reason: "auth" };
-      writeCache(query, outcome);
-      return outcome;
-    }
-    if (response.status === 403 || response.status === 429) {
-      const outcome: SearchOutcome = { ok: false, reason: "rate" };
-      writeCache(query, outcome);
-      return outcome;
-    }
-    if (!response.ok) {
-      const outcome: SearchOutcome = { ok: false, reason: "error" };
-      writeCache(query, outcome);
-      return outcome;
-    }
-
-    const payload = (await readJsonLimited(response)) as { items?: unknown };
-    const repos = Array.isArray(payload.items)
-      ? payload.items
-          .map(parseLiveRepo)
-          .filter((repo): repo is LiveRepo => repo !== null && !repo.archived && !repo.fork)
-      : [];
-    const outcome: SearchOutcome = { ok: true, repos };
-    writeCache(query, outcome);
-    return outcome;
+    return await cached<SearchOutcome>(
+      `gh:search:${query}`,
+      (outcome) => (outcome.ok ? POSITIVE_TTL : NEGATIVE_TTL),
+      async () => {
+        const { response } = await githubGet(`/search/repositories?${params.toString()}`, { signal });
+        if (response.status === 401) return { ok: false, reason: "auth" };
+        if (response.status === 403 || response.status === 429) return { ok: false, reason: "rate" };
+        if (!response.ok) return { ok: false, reason: "error" };
+        const payload = (await readJsonLimited(response)) as { items?: unknown };
+        const repos = Array.isArray(payload.items)
+          ? payload.items
+              .map(parseLiveRepo)
+              .filter((repo): repo is LiveRepo => repo !== null && !repo.archived && !repo.fork)
+          : [];
+        return { ok: true, repos };
+      },
+    );
   } catch (error) {
+    // Timeouts and network errors are not cached.
     console.error("github search failed", error instanceof Error ? error.name : "error");
     return { ok: false, reason: "error" };
   }
 }
 
 export async function searchGitHub(keywords: string[], signal?: AbortSignal): Promise<SearchOutcome> {
-  const token = githubToken();
   const attempts = buildSearchQueries(keywords);
   if (attempts.length === 0) return { ok: true, repos: [] };
 
   let lastEmpty: SearchOutcome = { ok: true, repos: [] };
   for (const attempt of attempts) {
     if (signal?.aborted) return { ok: false, reason: "error" };
-    const outcome = await searchOnce(attempt, token, signal);
+    const outcome = await searchOnce(attempt, signal);
     if (!outcome.ok) return outcome;
     if (outcome.repos.length > 0) return outcome;
     lastEmpty = outcome;
@@ -169,27 +107,32 @@ export async function searchGitHub(keywords: string[], signal?: AbortSignal): Pr
   return lastEmpty;
 }
 
+type RepoStats = { stars: number; pushedAt: string } | null;
+
+/** Refreshes stars and last push for picked repos. Only with a working token, to save the anonymous quota. */
 export async function hydrateRepos(
   names: string[],
   signal?: AbortSignal,
 ): Promise<Map<string, { stars: number; pushedAt: string }>> {
-  const token = githubToken();
   const fresh = new Map<string, { stars: number; pushedAt: string }>();
-  if (!token) return fresh;
+  if (!hasUsableGithubToken()) return fresh;
 
   await Promise.all(
     names.map(async (name) => {
       if (!isSafeRepoName(name) || signal?.aborted) return;
       try {
-        const response = await fetch(`https://api.github.com/repos/${name}`, {
-          headers: githubHeaders(token),
-          cache: "no-store",
-          signal: combineSignals(signal, 8000),
-        });
-        if (!response.ok) return;
-        const data = (await readJsonLimited(response)) as { stargazers_count?: unknown; pushed_at?: unknown };
-        if (typeof data.stargazers_count !== "number" || typeof data.pushed_at !== "string") return;
-        fresh.set(name, { stars: data.stargazers_count, pushedAt: data.pushed_at.slice(0, 10) });
+        const stats = await cached<RepoStats>(
+          `gh:stats:${name.toLowerCase()}`,
+          (value) => (value ? STATS_TTL : NEGATIVE_TTL),
+          async () => {
+            const { response } = await githubGet(`/repos/${name}`, { signal });
+            if (!response.ok) return null;
+            const data = (await readJsonLimited(response)) as { stargazers_count?: unknown; pushed_at?: unknown };
+            if (typeof data.stargazers_count !== "number" || typeof data.pushed_at !== "string") return null;
+            return { stars: data.stargazers_count, pushedAt: data.pushed_at.slice(0, 10) };
+          },
+        );
+        if (stats) fresh.set(name, stats);
       } catch (error) {
         console.error("github hydrate failed", error instanceof Error ? error.name : "error");
       }
