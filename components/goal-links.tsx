@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { exploreHref, startGoalHref } from "@/lib/flow";
+import { exploreReposHref, startGoalHref } from "@/lib/flow";
 import { startHref } from "@/lib/repo-route";
 import { cleanGoal } from "@/lib/scratch-plan";
 
@@ -49,8 +49,8 @@ function OriginCrumbInner() {
   const goal = useGoal();
   if (goal) {
     return (
-      <Link href={exploreHref(goal)} className={CRUMB}>
-        갈래 선택
+      <Link href={exploreReposHref(goal)} className={CRUMB}>
+        추천 오픈소스
       </Link>
     );
   }
@@ -61,7 +61,7 @@ function OriginCrumbInner() {
   );
 }
 
-/** First breadcrumb: back to step 2 when the user came from it, otherwise the store. */
+/** First breadcrumb: back to the Top 3 list when the user came from it, otherwise the store. */
 export function OriginCrumb() {
   return (
     <Suspense

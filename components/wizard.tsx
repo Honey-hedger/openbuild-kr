@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, LifeBuoy } from "lucide-react";
+import { ArrowRight, Check, LifeBuoy } from "lucide-react";
 
 export function WizardProgress({
   steps,
@@ -9,45 +9,41 @@ export function WizardProgress({
   current: number;
 }) {
   const active = steps.find((item) => item.id === current);
+  const percent = Math.round((current / steps.length) * 100);
   return (
-    <div className="mt-6">
-      <p className="text-sm text-muted sm:hidden" aria-live="polite">
-        <span className="tabular-nums text-ink">{current}</span>
-        <span className="tabular-nums"> / {steps.length}</span>
-        <span className="ml-2 text-body">{active?.label}</span>
+    <div className="mt-6" data-testid="wizard-progress">
+      <p className="flex items-baseline justify-between gap-3 text-sm" aria-live="polite">
+        <span className="text-body">{active?.label}</span>
+        <span className="tabular-nums text-muted">
+          <span className="text-ink">{current}</span> / {steps.length}
+        </span>
       </p>
-      <div className="mt-2 flex gap-1 sm:hidden" aria-hidden="true">
-        {steps.map((item) => (
-          <span
-            key={item.id}
-            className={`h-1 flex-1 rounded-full ${item.id <= current ? "bg-ink" : "bg-line"}`}
-          />
-        ))}
+      <div
+        className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-label="진행 단계"
+        aria-valuemin={1}
+        aria-valuemax={steps.length}
+        aria-valuenow={current}
+        aria-valuetext={`${steps.length}단계 중 ${current}단계, ${active?.label ?? ""}`}
+      >
+        <div className="progress-fill h-full rounded-full bg-ink" style={{ width: `${percent}%` }} />
       </div>
-      <ol className="hidden grid-cols-4 gap-2 sm:grid" aria-label="진행 단계">
-        {steps.map((item) => {
-          const isActive = item.id === current;
-          const done = item.id < current;
-          return (
-            <li
-              key={item.id}
-              aria-current={isActive ? "step" : undefined}
-              className={`rounded-lg border px-3 py-3 text-sm ${
-                isActive
-                  ? "border-line-strong bg-elevated text-ink"
-                  : done
-                    ? "border-line text-body"
-                    : "border-line text-ash"
-              }`}
-            >
-              <span className="tabular-nums text-xs">{item.id}</span>
-              <span className="mt-1 block">{item.label}</span>
-              {done ? <span className="sr-only">완료</span> : null}
-            </li>
-          );
-        })}
-      </ol>
     </div>
+  );
+}
+
+/** One-line next action shown after a copy or download in a wizard step. */
+export function CopiedHint({ text }: { text: string | null }) {
+  return (
+    <p className="mt-3 flex min-h-5 items-center gap-1.5 text-sm text-body" role="status" data-testid="copied-hint">
+      {text ? (
+        <>
+          <Check className="h-4 w-4 shrink-0 text-[#59d499]" aria-hidden="true" />
+          {text}
+        </>
+      ) : null}
+    </p>
   );
 }
 
@@ -67,7 +63,7 @@ export function WizardNav({
   onNext: () => void;
 }) {
   return (
-    <div className="mt-5 flex items-center justify-between gap-3">
+    <div className="mt-4 flex items-center justify-between gap-3">
       <button
         type="button"
         className="ghost-btn inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm disabled:opacity-40"

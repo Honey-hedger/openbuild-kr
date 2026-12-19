@@ -10,12 +10,14 @@ export function CopyButton({
   copiedLabel = "복사됨",
   primary = false,
   disabled = false,
+  onCopied,
 }: {
   text: string;
   label?: string;
   copiedLabel?: string;
   primary?: boolean;
   disabled?: boolean;
+  onCopied?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -35,7 +37,10 @@ export function CopyButton({
       }
       disabled={disabled || text.trim().length === 0}
       onClick={() => {
-        void copyText(text).then((ok) => setCopied(ok));
+        void copyText(text).then((ok) => {
+          setCopied(ok);
+          if (ok) onCopied?.();
+        });
       }}
     >
       {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}

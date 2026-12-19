@@ -23,3 +23,7 @@ export function startGoalHref(fullName: string, goal?: string | null): string | 
   const href = startHref(fullName);
   return href ? withGoal(href, goal) : null;
 }
+
+export function exploreReposHref(goal: string): string {
+  return withGoal("/explore/repos", goal);
+}

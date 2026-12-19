@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
@@ -15,7 +16,7 @@ import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
 import { recommend } from "./recommend";
 import { BodyTooLargeError, isJsonContentType, originAllowed, readBodyWithLimit } from "./request-guard";
-import { exploreHref, repoGoalHref, scratchHref, startGoalHref } from "./flow";
+import { exploreHref, exploreReposHref, repoGoalHref, scratchHref, startGoalHref } from "./flow";
 import {
   buildScratchPlan,
   buildScratchPrompt,
@@ -394,6 +395,7 @@ test("starter kit stays tool-neutral and includes stack hints", () => {
 test("flow links carry the goal as an encoded q and keep repo routes safe", () => {
   assert.equal(exploreHref("  PDF 표 추출 "), "/explore?q=PDF%20%ED%91%9C%20%EC%B6%94%EC%B6%9C");
   assert.equal(exploreHref(""), "/explore");
+  assert.equal(exploreReposHref("표"), "/explore/repos?q=%ED%91%9C");
   assert.equal(scratchHref("a&b=c"), "/scratch?q=a%26b%3Dc");
   assert.equal(repoGoalHref("jsvine/pdfplumber", "표"), "/repo/jsvine/pdfplumber?q=%ED%91%9C");
   assert.equal(repoGoalHref("jsvine/pdfplumber"), "/repo/jsvine/pdfplumber");
@@ -460,4 +462,17 @@ test("scratch starter and prompt stay tool-neutral", () => {
     return prompt.length;
   });
   assert.ok(Math.max(...lengths) - Math.min(...lengths) < 400, "prompts get similar treatment");
+});
+
+test("connect modal speaks plain Korean and keeps every provider equal", () => {
+  const source = readFileSync(new URL("../components/connect-modal.tsx", import.meta.url), "utf8");
+  const visible = source.replace(/\{[^{}]*\}/g, " ");
+  for (const jargon of ["sessionStorage", "localStorage", "요청 헤더", "헤더"]) {
+    assert.equal(visible.includes(jargon), false, `modal copy mentions ${jargon}`);
+  }
+  assert.match(source, /이 탭을 닫으면 자동으로 지워지며, 서버에는 저장하지 않습니다/);
+  assert.match(source, /내 키·기록 전부 지우기/);
+  assert.match(source, /LLM_PROVIDERS\.map/);
+  assert.equal(/추천/.test(source), false);
+  assert.equal(LLM_PROVIDERS.length, 4);
 });

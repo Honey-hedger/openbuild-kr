@@ -37,12 +37,12 @@ function ConnectDialog({
 
   function save() {
     if (!provider) {
-      setMessage({ tone: "error", text: "쓸 제공자를 고르세요." });
+      setMessage({ tone: "error", text: "키를 받은 곳을 먼저 골라 주세요." });
       return;
     }
     const key = apiKey.trim();
     if (key.length < 10 || /[\r\n]/.test(key)) {
-      setMessage({ tone: "error", text: "키를 확인해 주세요. 줄바꿈 없이 10자 이상이어야 합니다." });
+      setMessage({ tone: "error", text: "키가 올바르지 않아 보여요. 발급받은 화면에서 키 전체를 다시 복사해 붙여 넣어 주세요." });
       return;
     }
     writeLlm({ provider, apiKey: key }, remember);
@@ -54,7 +54,7 @@ function ConnectDialog({
     setApiKey("");
     setProvider(null);
     setRemember(false);
-    setMessage({ tone: "done", text: "이 브라우저의 키와 기록을 모두 지웠습니다." });
+    setMessage({ tone: "done", text: "이 브라우저에 남은 키와 기록을 모두 지웠어요." });
   }
 
   return (
@@ -76,7 +76,7 @@ function ConnectDialog({
       >
         <div className="flex items-center justify-between gap-4">
           <h2 id={titleId} className="text-xl leading-7 font-semibold tracking-tight">
-            내 AI 연결
+            내 AI 연결 <span className="text-sm font-normal text-muted">(선택)</span>
           </h2>
           <button
             ref={closeRef}
@@ -88,12 +88,11 @@ function ConnectDialog({
           </button>
         </div>
         <p id={descriptionId} className="mt-2 text-sm leading-6 text-muted">
-          키는 기본으로 이 탭의 sessionStorage에만 있습니다. 탭을 닫으면 사라집니다. 서버에 기록하지 않고,
-          저장소를 찾을 때만 요청 헤더로 보냅니다. OpenRouter, Groq, Gemini, xAI 중 이미 쓰는 곳의 키를 넣으면
-          검색어를 다듬는 데 씁니다. 비워 두어도 기본 목록으로 동작합니다.
+          API 키가 없어도 기본 검색으로 그대로 사용할 수 있어요. 이미 쓰는 AI 키를 넣으면 한국어 입력을 더 정확하게
+          찾아 줍니다. 기본값은 이 탭을 닫으면 자동으로 지워지며, 서버에는 저장하지 않습니다.
         </p>
         <fieldset className="mt-4">
-          <legend className="text-sm font-medium">제공자</legend>
+          <legend className="text-sm font-medium">키를 받은 곳</legend>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {LLM_PROVIDERS.map((id) => {
               const selected = provider === id;
@@ -119,7 +118,7 @@ function ConnectDialog({
           </div>
         </fieldset>
         <label className="mt-4 block text-sm font-medium" htmlFor="llm-key">
-          API 키
+          내 API 키
           <input
             id="llm-key"
             className="mt-2 h-12 w-full rounded-lg border border-line bg-elevated px-4 text-base text-ink outline-none focus:border-line-strong"
@@ -127,7 +126,7 @@ function ConnectDialog({
             autoComplete="off"
             spellCheck={false}
             value={apiKey}
-            placeholder={savedProvider ? "바꾸려면 새 키를 붙여 넣으세요" : "선택한 제공자의 키"}
+            placeholder={savedProvider ? "바꾸려면 새 키를 붙여 넣으세요" : "발급받은 키를 붙여 넣으세요"}
             onChange={(event) => setApiKey(event.target.value)}
           />
         </label>
@@ -142,13 +141,14 @@ function ConnectDialog({
           <span>
             <span className="font-medium">이 브라우저에 기억</span>
             <span className="mt-0.5 block leading-6 text-muted">
-              켜면 키를 localStorage에 남깁니다. 공용 PC에서는 끄고 쓰세요.
+              다음에 다시 열 때도 이 브라우저에 남겨 둡니다. 공용 PC에서는 끄고 쓰세요.
             </span>
           </span>
         </label>
         {savedProvider ? (
           <p className="mt-3 text-sm text-muted">
-            {remember ? "이 브라우저에" : "이 탭에"} {LLM_PROVIDER_LABEL[savedProvider]} 키가 있습니다.
+            지금 {LLM_PROVIDER_LABEL[savedProvider]} 키가 연결되어 있어요.{" "}
+            {remember ? "이 브라우저에 남아 있어요." : "이 탭을 닫으면 지워져요."}
           </p>
         ) : null}
         {message ? (

@@ -5,7 +5,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ChoiceButton, Error119Cta, WizardNav, WizardProgress } from "@/components/wizard";
+import { ChoiceButton, CopiedHint, Error119Cta, WizardNav, WizardProgress } from "@/components/wizard";
 import { downloadText } from "@/lib/clipboard";
 import { exploreHref } from "@/lib/flow";
 import {
@@ -52,6 +52,7 @@ function ScratchBody({ goal }: { goal: string }) {
   const [cost, setCost] = useState<ScratchCost | null>(null);
   const [pickedTool, setPickedTool] = useState<AiTool | null>(null);
   const [starterOverride, setStarterOverride] = useState<StarterKind | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const tool = pickedTool ?? savedTool;
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
   const starterMeta = STARTER_KINDS.find((item) => item.id === starter) ?? STARTER_KINDS[0];
@@ -100,7 +101,7 @@ function ScratchBody({ goal }: { goal: string }) {
 
       <WizardProgress steps={STEPS} current={step} />
 
-      <section className="mt-6 rounded-[10px] border border-line bg-card p-5">
+      <section className="mt-5 rounded-[10px] border border-line bg-card p-5 sm:p-6">
         {step === 1 ? (
           <div>
             <h2 className="text-lg font-semibold">어디서 돌릴까요?</h2>
@@ -189,17 +190,28 @@ function ScratchBody({ goal }: { goal: string }) {
               {starterText}
             </pre>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <CopyButton text={starterText} label={`${starterMeta.filename} 복사`} />
+              <CopyButton
+                text={starterText}
+                label={`${starterMeta.filename} 복사`}
+                onCopied={() =>
+                  setHint(
+                    `복사했어요. 이제 프로젝트 폴더에 ${starterMeta.filename} 파일로 붙여넣으세요.`,
+                  )
+                }
+              />
               <button
                 type="button"
                 className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
-                onClick={() => downloadText(starterMeta.filename, starterText)}
+                onClick={() => {
+                  downloadText(starterMeta.filename, starterText);
+                  setHint(`내려받았어요. ${starterMeta.filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`);
+                }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {starterMeta.filename} 다운로드
               </button>
             </div>
-            <p className="mt-3 text-xs leading-5 text-muted">새 프로젝트 폴더 맨 위에 이 이름 그대로 저장하세요.</p>
+            <CopiedHint text={hint} />
           </div>
         ) : null}
 
@@ -216,8 +228,14 @@ function ScratchBody({ goal }: { goal: string }) {
               {prompt}
             </pre>
             <div className="mt-4">
-              <CopyButton text={prompt} label="첫 프롬프트 복사" primary />
+              <CopyButton
+                text={prompt}
+                label="첫 프롬프트 복사"
+                primary
+                onCopied={() => setHint(`복사했어요. 이제 ${tool ? AI_TOOL_LABEL[tool] : "고른 AI 도구"}에 붙여넣으세요.`)}
+              />
             </div>
+            <CopiedHint text={hint} />
             <Error119Cta />
           </div>
         ) : null}
@@ -228,8 +246,14 @@ function ScratchBody({ goal }: { goal: string }) {
         last={STEPS.length}
         canNext={canNext}
         nextHint={nextHint}
-        onPrev={() => setStep((value) => Math.max(1, value - 1))}
-        onNext={() => setStep((value) => Math.min(STEPS.length, value + 1))}
+        onPrev={() => {
+          setHint(null);
+          setStep((value) => Math.max(1, value - 1));
+        }}
+        onNext={() => {
+          setHint(null);
+          setStep((value) => Math.min(STEPS.length, value + 1));
+        }}
       />
     </main>
   );
