@@ -9,7 +9,7 @@ export default function NotFound() {
         href="/"
         className="cta-btn mt-6 inline-flex min-h-11 items-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink"
       >
-        스토어로 돌아가기
+        처음으로
       </Link>
     </main>
   );

@@ -1,5 +1,5 @@
-import { StoreHome } from "@/components/store-home";
+import { HomePrompt } from "@/components/home-prompt";
 
 export default function Home() {
-  return <StoreHome />;
+  return <HomePrompt />;
 }

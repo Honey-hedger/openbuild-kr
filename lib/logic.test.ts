@@ -15,7 +15,18 @@ import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
 import { recommend } from "./recommend";
 import { BodyTooLargeError, isJsonContentType, originAllowed, readBodyWithLimit } from "./request-guard";
-import { AI_TOOLS, LLM_PROVIDERS, parseRecommendInput } from "./types";
+import { exploreHref, repoGoalHref, scratchHref, startGoalHref } from "./flow";
+import {
+  buildScratchPlan,
+  buildScratchPrompt,
+  buildScratchStarter,
+  cleanGoal,
+  inferScratchEnv,
+  SCRATCH_COSTS,
+  SCRATCH_ENVS,
+  starterKindForTool,
+} from "./scratch-plan";
+import { AI_TOOLS, AI_TOOL_LABEL, LLM_PROVIDERS, parseRecommendInput } from "./types";
 
 const now = new Date("2026-12-18T00:00:00Z");
 const headers = new Headers();
@@ -378,4 +389,75 @@ test("starter kit stays tool-neutral and includes stack hints", () => {
     assert.equal(/추천 도구|Grok \(추천\)/.test(text), false);
     assert.match(text, /https:\/\/github.com\//);
   }
+});
+
+test("flow links carry the goal as an encoded q and keep repo routes safe", () => {
+  assert.equal(exploreHref("  PDF 표 추출 "), "/explore?q=PDF%20%ED%91%9C%20%EC%B6%94%EC%B6%9C");
+  assert.equal(exploreHref(""), "/explore");
+  assert.equal(scratchHref("a&b=c"), "/scratch?q=a%26b%3Dc");
+  assert.equal(repoGoalHref("jsvine/pdfplumber", "표"), "/repo/jsvine/pdfplumber?q=%ED%91%9C");
+  assert.equal(repoGoalHref("jsvine/pdfplumber"), "/repo/jsvine/pdfplumber");
+  assert.equal(startGoalHref("jsvine/pdfplumber", "표"), "/repo/jsvine/pdfplumber/start?q=%ED%91%9C");
+  assert.equal(repoGoalHref("../etc", "x"), null);
+  assert.equal(cleanGoal("  a\u0000\n b  "), "a b");
+  assert.equal(cleanGoal("x".repeat(500)).length, 400);
+});
+
+test("scratch plan picks a stack per environment", () => {
+  assert.equal(inferScratchEnv("폰에서 쓰는 가계부 앱"), "mobile");
+  assert.equal(inferScratchEnv("PDF 표를 보여 주는 웹사이트"), "web");
+  assert.equal(inferScratchEnv("PDF에서 표를 뽑아 엑셀로 저장"), "pc");
+
+  const pc = buildScratchPlan("PDF에서 표를 뽑아 엑셀로 저장하고 싶어요", "pc", "free-local");
+  assert.match(pc.stackLabel, /^Python/);
+  assert.ok(pc.stack.includes("pdfplumber"));
+
+  const web = buildScratchPlan("PDF에서 표를 뽑아 엑셀로 저장하고 싶어요", "web", "free-deploy");
+  assert.match(web.stackLabel, /Streamlit/);
+  assert.ok(web.install.some((line) => line.startsWith("pip install streamlit")));
+
+  const audio = buildScratchPlan("강의 녹음을 텍스트로 풀고 싶어요", "web", "free-local");
+  const pip = audio.install.find((line) => line.startsWith("pip install")) ?? "";
+  assert.equal(/ffmpeg/.test(pip), false, "ffmpeg is not a pip package");
+
+  const mobile = buildScratchPlan("쇼핑할 때 단위가격을 바로 계산", "mobile", "free-local");
+  assert.match(mobile.stackLabel, /Next\.js/);
+  assert.ok(mobile.folders.some((line) => line.includes("manifest")));
+
+  for (const env of SCRATCH_ENVS) {
+    for (const cost of SCRATCH_COSTS) {
+      const plan = buildScratchPlan("텔레그램으로 주식 뉴스를 보내는 봇", env, cost);
+      assert.equal(plan.mvp.length, 3);
+      assert.ok(plan.security.some((line) => line.includes(".gitignore")));
+      assert.ok(plan.folders.length >= 4);
+    }
+  }
+  assert.ok(
+    buildScratchPlan("문서 질의", "web", "paid-ok").security.some((line) => line.includes("브라우저 번들")),
+  );
+});
+
+test("scratch starter and prompt stay tool-neutral", () => {
+  const plan = buildScratchPlan("유튜브 영상 링크를 넣으면 요약", "pc", "free-local");
+  assert.equal(starterKindForTool("cursor"), "cursor");
+  assert.equal(starterKindForTool("claude-code"), "claude");
+  for (const tool of ["chatgpt", "claude", "grok"] as const) assert.equal(starterKindForTool(tool), "generic");
+
+  for (const kind of ["claude", "cursor", "generic"] as const) {
+    const text = buildScratchStarter(plan, kind);
+    assert.match(text, /## 폴더 구조/);
+    assert.match(text, /## 보안 기본 원칙/);
+    assert.equal(/추천 도구|\(추천\)/.test(text), false);
+  }
+  const generic = buildScratchStarter(plan, "generic");
+  for (const tool of AI_TOOLS) assert.ok(generic.includes(AI_TOOL_LABEL[tool]));
+
+  const lengths = AI_TOOLS.map((tool) => {
+    const prompt = buildScratchPrompt(plan, tool);
+    assert.ok(prompt.includes(`붙여 넣을 도구: ${AI_TOOL_LABEL[tool]}`));
+    assert.ok(prompt.includes(plan.query));
+    assert.equal(/추천/.test(prompt.replace(plan.query, "")), false);
+    return prompt.length;
+  });
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) < 400, "prompts get similar treatment");
 });

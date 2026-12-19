@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The old one-page recommend survey became step 2 of the flow.
+    return [{ source: "/recommend", destination: "/explore", permanent: false }];
+  },
   async headers() {
     return [
       {

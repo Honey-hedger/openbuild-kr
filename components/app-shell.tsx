@@ -9,13 +9,11 @@ import { clearAllUserState, getLlmServerSnapshot, getLlmSnapshot, subscribeLlm }
 import { LLM_PROVIDER_LABEL } from "@/lib/types";
 
 const NAV = [
-  { href: "/", label: "스토어" },
-  { href: "/recommend", label: "AI 추천" },
+  { href: "/store", label: "스토어" },
   { href: "/error-119", label: "에러 119" },
 ] as const;
 
 function navActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/repo/");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -23,26 +21,28 @@ function Navbar() {
   const pathname = usePathname();
   const { openConnect } = useConnect();
   const provider = useSyncExternalStore(subscribeLlm, getLlmSnapshot, getLlmServerSnapshot);
-  const connectLabel = provider ? `${LLM_PROVIDER_LABEL[provider]} 연결됨` : "AI 연결";
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-line bg-surface"
+      className="sticky top-0 z-30 border-b border-line-soft bg-canvas"
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-[17px] font-semibold tracking-tight text-ink">
+      <div className="safe-x mx-auto flex max-w-6xl items-center gap-1 py-2 sm:gap-2">
+        <Link
+          href="/"
+          className="mr-auto inline-flex min-h-11 shrink-0 items-center text-[16px] font-semibold tracking-tight text-ink"
+        >
           openbuild.kr
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="주요 페이지">
+        <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="보조 메뉴">
           {NAV.map((item) => {
             const active = navActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`nav-link inline-flex min-h-11 items-center rounded-lg px-3 text-sm ${
-                  active ? "bg-elevated text-ink" : "text-muted"
+                className={`nav-link inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-sm sm:px-3 ${
+                  active ? "text-ink" : "text-muted"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
@@ -53,29 +53,22 @@ function Navbar() {
         </nav>
         <button
           type="button"
-          className="ghost-btn inline-flex min-h-11 items-center rounded-lg border border-line bg-elevated px-3 text-sm text-ink"
+          data-testid="open-connect"
+          className="ghost-btn ml-1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line px-3 text-sm text-ink"
           onClick={openConnect}
+          aria-label={provider ? `${LLM_PROVIDER_LABEL[provider]} 연결됨, 연결 설정 열기` : "AI 연결"}
         >
-          {connectLabel}
+          {provider ? <span className="h-1.5 w-1.5 rounded-full bg-[#59d499]" aria-hidden="true" /> : null}
+          {provider ? (
+            <>
+              <span className="sm:hidden">연결됨</span>
+              <span className="hidden sm:inline">{LLM_PROVIDER_LABEL[provider]} 연결됨</span>
+            </>
+          ) : (
+            "AI 연결"
+          )}
         </button>
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-4 pb-3 tab-scroll md:hidden" aria-label="주요 페이지">
-        {NAV.map((item) => {
-          const active = navActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm ${
-                active ? "bg-elevated text-ink" : "border border-line text-muted"
-              }`}
-              aria-current={active ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
     </header>
   );
 }
@@ -122,7 +115,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
       >
         본문으로
       </a>
-      <Suspense fallback={<div className="h-[57px] border-b border-line bg-surface" />}>
+      <Suspense fallback={<div className="h-[61px] border-b border-line-soft bg-canvas" />}>
         <Navbar />
       </Suspense>
       <div id="main">{children}</div>

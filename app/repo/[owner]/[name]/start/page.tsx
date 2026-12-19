@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { StartWizard } from "@/components/start-wizard";
 import { catalogCard, parseRepoRoute } from "@/lib/repo-route";
 import { SEED_REPOS } from "@/lib/seed-catalog";
@@ -27,5 +28,9 @@ export default async function RepoStartPage({ params }: { params: Promise<RepoPa
   const { owner, name } = await params;
   const fullName = parseRepoRoute(owner, name);
   if (!fullName) notFound();
-  return <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />;
+  return (
+    <Suspense fallback={<main className="mx-auto min-h-[60svh] max-w-3xl px-4 py-8" aria-busy="true" />}>
+      <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />
+    </Suspense>
+  );
 }
