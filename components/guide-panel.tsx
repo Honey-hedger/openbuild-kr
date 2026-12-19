@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useModal } from "@/components/use-modal";
 import { aiToolTemplate } from "@/lib/ai-tool-templates";
 import { copyText, downloadText } from "@/lib/clipboard";
 import { matchErrorPattern } from "@/lib/error-patterns";
@@ -16,7 +17,20 @@ import {
   writeAiTool,
   writeChecks,
 } from "@/lib/storage";
-import { AI_TOOLS, AI_TOOL_LABEL, type GuideContext, type ProjectCard } from "@/lib/types";
+import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type GuideContext, type ProjectCard } from "@/lib/types";
+
+/** 스타터 규칙 기본값은 고른 도구를 따릅니다. 특정 도구를 먼저 밀지 않습니다. */
+function starterFor(tool: AiTool): StarterKind {
+  if (tool === "cursor") return "cursor";
+  if (tool === "claude-code") return "claude";
+  return "generic";
+}
+
+const TABS = [
+  ["guide", "3단계 프롬프트"],
+  ["starter", "스타터 규칙"],
+  ["error", "에러 119"],
+] as const;
 
 function osLabel(): string {
   if (typeof navigator === "undefined") return "내 컴퓨터";
@@ -46,23 +60,13 @@ export function GuidePanel({
   const checks = useSyncExternalStore(subscribeChecks, readChecksSnapshot, getChecksServerSnapshot);
   const [errorText, setErrorText] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
-  const [starter, setStarter] = useState<StarterKind>("claude");
+  const [starter, setStarter] = useState<StarterKind>(() => starterFor(tool));
   const [tab, setTab] = useState<"guide" | "starter" | "error">("guide");
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  const panelRef = useRef<HTMLElement>(null);
+  const titleId = useId();
+  const tabsId = useId();
+  useModal(panelRef, closeRef, onClose);
 
   useEffect(() => {
     if (!copied) return;
@@ -92,42 +96,66 @@ export function GuidePanel({
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="presentation">
-      <button className="absolute inset-0 bg-ink/30" type="button" aria-label="닫기" onClick={onClose} />
+      <button
+        className="anim-backdrop absolute inset-0 cursor-default bg-ink/30"
+        type="button"
+        aria-label="닫기"
+        tabIndex={-1}
+        onClick={onClose}
+      />
       <section
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="시작 가이드"
+        aria-labelledby={titleId}
         data-testid="guide"
-        className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-line bg-card shadow-2xl"
+        className="anim-drawer relative z-10 flex h-full w-full max-w-2xl flex-col bg-card sm:border-l sm:border-line"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-          <div>
-            <p className="text-xs text-muted">{project.kind === "scratch" ? "새로 만들기" : project.title}</p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight">시작 가이드</h2>
+        <div className="flex items-start justify-between gap-3 py-3 pr-3 pl-5 pt-[max(0.75rem,env(safe-area-inset-top,0px))]">
+          <div className="min-w-0 pt-2">
+            <h2 id={titleId} className="text-lg leading-7 font-semibold tracking-tight">
+              시작 가이드
+            </h2>
+            <p className="mt-0.5 truncate text-sm text-muted" title={project.title}>
+              {project.kind === "scratch" ? `새로 만들기: ${project.title}` : project.title}
+            </p>
           </div>
-          <button ref={closeRef} type="button" className="rounded-full border border-line px-3 py-1 text-sm" onClick={onClose}>
+          <button
+            ref={closeRef}
+            type="button"
+            className="min-h-11 shrink-0 rounded-lg px-3 text-sm text-muted transition-colors hover:bg-paper hover:text-ink active:bg-paper"
+            onClick={onClose}
+          >
             닫기
           </button>
         </div>
-        <div className="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 tab-scroll">
-          {(
-            [
-              ["guide", "3단계 프롬프트"],
-              ["starter", "스타터 규칙"],
-              ["error", "에러 119"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`h-10 shrink-0 rounded-full px-4 text-sm ${tab === id ? "bg-ink text-white" : "border border-line"}`}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="tab-scroll flex gap-1 overflow-x-auto border-b border-line px-3" role="tablist" aria-label="가이드 구역">
+          {TABS.map(([id, label]) => {
+            const selected = tab === id;
+            return (
+              <button
+                key={id}
+                id={`${tabsId}-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`${tabsId}-panel`}
+                className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm whitespace-nowrap transition-colors ${
+                  selected ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+                }`}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div
+          id={`${tabsId}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-${tab}`}
+          className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5"
+        >
           {tab === "guide" ? (
             <div className="space-y-5">
               <p className="text-sm leading-6 text-muted">
@@ -140,8 +168,8 @@ export function GuidePanel({
                     <button
                       key={id}
                       type="button"
-                      className={`min-h-11 rounded-full border px-4 text-sm ${
-                        selected ? "border-ink bg-ink text-white" : "border-line bg-card"
+                      className={`min-h-11 rounded-full border px-4 text-sm whitespace-nowrap transition-colors ${
+                        selected ? "border-ink bg-ink text-white" : "border-line bg-card hover:border-ink/30 active:bg-paper"
                       }`}
                       aria-pressed={selected}
                       onClick={() => writeAiTool(id)}
@@ -155,30 +183,34 @@ export function GuidePanel({
                 {template.taglineKo}
               </p>
               <ol className="space-y-4">
-                {steps.map((step, index) => {
+                {steps.map((step) => {
                   const checked = checks[step.id];
                   return (
-                    <li key={step.id} className="rounded-2xl border border-line p-4">
-                      <p className="text-xs font-semibold text-accent">{index + 1}</p>
-                      <h3 className="mt-1 text-base font-semibold">{step.title}</h3>
-                      <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-sans text-sm leading-6">{step.body}</pre>
+                    <li key={step.id} className="rounded-xl border border-line p-4">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h3 className="text-base leading-6 font-semibold tabular-nums">{step.title}</h3>
+                        {checked ? <span className="shrink-0 text-xs font-medium text-good">완료</span> : null}
+                      </div>
+                      <pre className="mt-2 overflow-x-auto font-sans text-sm leading-6 whitespace-pre-wrap text-ink/80">{step.body}</pre>
                       <details className="mt-3">
-                        <summary className="cursor-pointer text-sm text-muted">프롬프트 미리보기</summary>
-                        <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-paper p-3 font-sans text-xs leading-5">
+                        <summary className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">프롬프트 미리보기</summary>
+                        <pre className="mt-1 max-h-64 overflow-auto overscroll-contain rounded-lg bg-paper p-3 font-sans text-xs leading-5 whitespace-pre-wrap">
                           {step.prompt}
                         </pre>
                       </details>
-                      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:flex">
                         <button
                           type="button"
-                          className="h-11 rounded-xl bg-ink px-4 text-sm text-white"
+                          className="min-h-11 rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors hover:bg-ink/85 active:bg-ink/75"
                           onClick={() => void copy(step.id, step.prompt)}
                         >
                           {copied === step.id ? "복사됨" : "프롬프트 복사"}
                         </button>
                         <button
                           type="button"
-                          className="h-11 rounded-xl border border-line px-4 text-sm"
+                          className={`min-h-11 rounded-lg border px-4 text-sm transition-colors active:bg-paper ${
+                            checked ? "border-good/40 text-good" : "border-line hover:border-ink/30"
+                          }`}
                           aria-pressed={checked}
                           onClick={() => toggle(step.id)}
                         >
@@ -197,13 +229,14 @@ export function GuidePanel({
               <p className="text-sm leading-6 text-muted">
                 선택한 저장소의 스택과 설치 힌트, 초보 안전 규칙을 담았습니다. 도구 추천 표시는 없습니다.
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="스타터 규칙 형식">
                 {STARTER_KINDS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    className={`h-11 rounded-full border px-4 text-sm ${
-                      starter === item.id ? "border-ink bg-ink text-white" : "border-line"
+                    aria-pressed={starter === item.id}
+                    className={`min-h-11 rounded-full border px-4 text-sm whitespace-nowrap transition-colors ${
+                      starter === item.id ? "border-ink bg-ink text-white" : "border-line hover:border-ink/30 active:bg-paper"
                     }`}
                     onClick={() => setStarter(item.id)}
                   >
@@ -213,21 +246,21 @@ export function GuidePanel({
               </div>
               <pre
                 data-testid="starter-kit"
-                className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-2xl bg-paper p-4 font-sans text-xs leading-5"
+                className="max-h-[28rem] overflow-auto overscroll-contain rounded-lg bg-paper p-4 font-sans text-xs leading-5 whitespace-pre-wrap"
               >
                 {starterText}
               </pre>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="grid grid-cols-1 gap-2 sm:flex">
                 <button
                   type="button"
-                  className="h-11 rounded-xl bg-ink px-4 text-sm text-white"
+                  className="min-h-11 rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors hover:bg-ink/85 active:bg-ink/75"
                   onClick={() => void copy("starter", starterText)}
                 >
                   {copied === "starter" ? "복사됨" : "스타터 규칙 복사"}
                 </button>
                 <button
                   type="button"
-                  className="h-11 rounded-xl border border-line px-4 text-sm"
+                  className="min-h-11 rounded-lg border border-line px-4 text-sm transition-colors hover:border-ink/30 active:bg-paper"
                   onClick={() => downloadText(starterMeta.filename, starterText)}
                 >
                   다운로드
@@ -238,8 +271,7 @@ export function GuidePanel({
 
           {tab === "error" ? (
             <div>
-              <h3 className="text-base font-semibold">에러 119</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">
+              <p className="text-sm leading-6 text-muted">
                 터미널이나 빌드 로그를 붙이면, 선택한 도구와 이 프로젝트에 맞춘 디버깅 프롬프트가 만들어집니다. 로그는
                 서버로 보내지 않습니다.
               </p>
@@ -248,7 +280,7 @@ export function GuidePanel({
                 <textarea
                   id="error-log"
                   data-testid="error-input"
-                  className="mt-2 min-h-36 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none focus:border-ink"
+                  className="mt-2 min-h-36 w-full rounded-lg border border-line bg-paper px-4 py-3 font-mono text-base leading-6 font-normal outline-none focus:border-accent focus:bg-card focus:ring-3 focus:ring-accent/15"
                   value={errorText}
                   maxLength={8000}
                   placeholder="에러 메시지를 그대로 붙여 넣으세요"
@@ -256,8 +288,8 @@ export function GuidePanel({
                 />
               </label>
               {errorMatch ? (
-                <div className="mt-4 rounded-2xl bg-paper p-4" data-testid="error-match">
-                  <p className="text-sm font-medium">{errorMatch.titleKo}</p>
+                <div className="mt-4 rounded-lg border border-line p-4" data-testid="error-match">
+                  <p className="text-sm font-semibold">{errorMatch.titleKo}</p>
                   <p className="mt-2 text-sm leading-6">{errorMatch.plainCauseKo}</p>
                   <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6">
                     {errorMatch.quickFixStepsKo.map((step) => (
@@ -269,7 +301,7 @@ export function GuidePanel({
               {errorPrompt ? (
                 <pre
                   data-testid="error-prompt"
-                  className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-2xl bg-paper p-3 font-sans text-xs leading-5"
+                  className="mt-3 max-h-64 overflow-auto overscroll-contain rounded-lg bg-paper p-3 font-sans text-xs leading-5 whitespace-pre-wrap"
                 >
                   {errorPrompt}
                 </pre>
@@ -278,7 +310,7 @@ export function GuidePanel({
               )}
               <button
                 type="button"
-                className="mt-4 h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-40"
+                className="mt-4 min-h-11 w-full rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors hover:bg-ink/85 active:bg-ink/75 disabled:bg-ink/25 sm:w-auto"
                 disabled={!errorPrompt}
                 onClick={() => void copy("error", errorPrompt)}
               >
@@ -286,6 +318,7 @@ export function GuidePanel({
               </button>
             </div>
           ) : null}
+          <div className="h-5" aria-hidden="true" />
         </div>
       </section>
     </div>

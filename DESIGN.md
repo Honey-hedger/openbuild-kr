@@ -35,7 +35,7 @@ openbuild.kr은 한국어 우선 오픈소스 탐색 디렉터리이자 AI 시�
 ## 4. 타이포그래피
 
 - 기본: **Pretendard**를 목표 한글 폰트로 합니다. 현재는 Noto Sans KR이므로, 바꾸려면 반드시 셀프 호스팅(`next/font/local` 또는 `next/font/google`)으로만 하고 외부 CDN `<link>`는 넣지 않습니다(CSP·`SECURITY.md` 준수).
-- 숫자: 스타 수, 준비 시간(분), 결과 개수, 단계 번호에는 `tabular-nums`를 적용해 자릿수가 흔들리지 않게 합니다. (현재 코드에는 아직 적용되어 있지 않음)
+- 숫자: 스타 수, 준비 시간(분), 결과 개수, 단계 번호에는 `tabular-nums`를 적용해 자릿수가 흔들리지 않게 합니다.
 - 한글 줄바꿈: `word-break: keep-all; overflow-wrap: break-word`를 유지합니다. 어절 중간에서 끊지 않습니다.
 - 권장 스케일 (크기 / 줄높이):
   - 페이지 제몫(hero): 32–40px / 1.25, `font-semibold`, `tracking-tight`
