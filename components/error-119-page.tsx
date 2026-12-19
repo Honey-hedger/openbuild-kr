@@ -1,8 +1,9 @@
 "use client";
 
+import { ChipCheck, choiceClass } from "./choice";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ERROR_PATTERNS, matchErrorPattern } from "@/lib/error-patterns";
+import { ERROR_CATEGORIES, ERROR_PATTERNS, matchErrorPattern, type ErrorCategory } from "@/lib/error-patterns";
 import { buildErrorPrompt } from "@/lib/guide";
 import { getAiToolServerSnapshot, getAiToolSnapshot, subscribeAiTool, writeAiTool } from "@/lib/storage";
 import { AI_TOOLS, AI_TOOL_LABEL, type GuideContext, type ProjectCard } from "@/lib/types";
@@ -37,6 +38,7 @@ const CONTEXT: GuideContext = {
 export function Error119Page() {
   const tool = useSyncExternalStore(subscribeAiTool, getAiToolSnapshot, getAiToolServerSnapshot);
   const [query, setQuery] = useState("");
+  const [family, setFamily] = useState<ErrorCategory | "all">("all");
   const [errorText, setErrorText] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const match = matchErrorPattern(errorText);
@@ -47,14 +49,15 @@ export function Error119Page() {
 
   const patterns = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return ERROR_PATTERNS;
-    return ERROR_PATTERNS.filter((pattern) => {
+    const inFamily = family === "all" ? ERROR_PATTERNS : ERROR_PATTERNS.filter((pattern) => pattern.category === family);
+    if (!needle) return inFamily;
+    return inFamily.filter((pattern) => {
       const haystack = [pattern.titleKo, pattern.plainCauseKo, ...pattern.matchKeywords, ...pattern.quickFixStepsKo]
         .join(" ")
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [query]);
+  }, [query, family]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
@@ -69,12 +72,11 @@ export function Error119Page() {
           <button
             key={id}
             type="button"
-            className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm ${
-              tool === id ? "border border-line-strong bg-elevated text-ink" : "border border-line text-muted"
-            }`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(tool === id)}`}
             aria-pressed={tool === id}
             onClick={() => writeAiTool(id)}
           >
+            <ChipCheck selected={tool === id} />
             {AI_TOOL_LABEL[id]}
           </button>
         ))}
@@ -134,6 +136,29 @@ export function Error119Page() {
             />
           </label>
         </div>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="오류 종류">
+          {[{ id: "all" as const, label: "전체" }, ...ERROR_CATEGORIES].map((item) => {
+            const selected = family === item.id;
+            const count =
+              item.id === "all"
+                ? ERROR_PATTERNS.length
+                : ERROR_PATTERNS.filter((pattern) => pattern.category === item.id).length;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`error-family-${item.id}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(selected)}`}
+                aria-pressed={selected}
+                onClick={() => setFamily(item.id)}
+              >
+                <ChipCheck selected={selected} />
+                {item.label}
+                <span className={`tabular-nums text-xs font-normal ${selected ? "text-body" : "text-ash"}`}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
         {patterns.length === 0 ? (
           <p className="mt-4 text-sm text-muted">맞는 패턴이 없어요. 로그를 위에 붙여 넣어 보세요.</p>
         ) : (
@@ -141,7 +166,10 @@ export function Error119Page() {
             {patterns.map((pattern, index) => {
               const open = openId === pattern.id;
               return (
-                <li key={pattern.id} className="rounded-[10px] border border-line bg-card">
+                <li
+                  key={pattern.id}
+                  className={`rounded-[10px] border bg-card ${open ? "border-line-strong" : "border-line"}`}
+                >
                   <button
                     type="button"
                     className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left"

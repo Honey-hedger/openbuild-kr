@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChoiceMark, choiceClass } from "./choice";
 import { ArrowRight, Check, LifeBuoy, RotateCcw } from "lucide-react";
 
 export function WizardProgress({
@@ -129,14 +130,17 @@ export function ChoiceButton({
     <button
       type="button"
       data-testid={testId}
-      className={`ghost-btn flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-left sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:py-3 ${
-        selected ? "border-line-strong bg-elevated text-ink" : "border-line text-body"
-      }`}
+      className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-3.5 py-2 text-left sm:items-start sm:py-3 ${choiceClass(selected)}`}
       aria-pressed={selected}
       onClick={onClick}
     >
-      <span className="shrink-0 text-sm font-medium">{label}</span>
-      {hint ? <span className="min-w-0 text-right text-xs text-muted sm:mt-0.5 sm:text-left">{hint}</span> : null}
+      <ChoiceMark selected={selected} className="sm:mt-0.5" />
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-3 sm:flex-col sm:items-start sm:justify-start sm:gap-0">
+        <span className="shrink-0 text-sm">{label}</span>
+        {hint ? (
+          <span className={`min-w-0 text-right text-xs font-normal sm:mt-0.5 sm:text-left ${selected ? "text-body" : "text-muted"}`}>{hint}</span>
+        ) : null}
+      </span>
     </button>
   );
 }

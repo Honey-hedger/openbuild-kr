@@ -6,7 +6,7 @@
  *   npm run db:sync -- --local   # check the static catalog instead of the database (no Supabase needed)
  *
  * - Uses the search API with up to 7 `repo:` qualifiers per call, paced for the rate limit
- *   (about 15 calls for 100 repos). Rate-limited answers wait and retry.
+ *   (about 35 calls for 215 repos). Rate-limited answers wait and retry.
  * - Repos GitHub does not return are looked up one by one and reported as missing, private,
  *   renamed or archived. Nothing is deleted and primary keys are never changed automatically.
  * - The token is sent only to api.github.com through lib/github-client.ts and never printed.

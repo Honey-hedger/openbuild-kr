@@ -1,5 +1,6 @@
 "use client";
 
+import { ChipCheck, choiceClass } from "./choice";
 import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -168,12 +169,11 @@ function StartBody({
                 <button
                   key={item.id}
                   type="button"
-                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm ${
-                    env === item.id ? "border border-line-strong bg-elevated text-ink" : "border border-line text-muted"
-                  }`}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(env === item.id)}`}
                   aria-pressed={env === item.id}
                   onClick={() => setEnv(item.id)}
                 >
+                  <ChipCheck selected={env === item.id} />
                   {item.label}
                 </button>
               ))}
@@ -234,12 +234,11 @@ function StartBody({
                 <button
                   key={item.id}
                   type="button"
-                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm ${
-                    starter === item.id ? "border border-line-strong bg-elevated text-ink" : "border border-line text-muted"
-                  }`}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(starter === item.id)}`}
                   aria-pressed={starter === item.id}
                   onClick={() => setStarterOverride(item.id)}
                 >
+                  <ChipCheck selected={starter === item.id} />
                   {item.label}
                 </button>
               ))}

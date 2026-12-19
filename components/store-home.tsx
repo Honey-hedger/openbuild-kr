@@ -1,5 +1,6 @@
 "use client";
 
+import { ChipCheck, choiceClass, tabClass } from "./choice";
 import Link from "next/link";
 import { Bookmark, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -99,13 +100,12 @@ export function StoreHome() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm ${
-                    selected ? "bg-elevated text-ink" : "text-muted"
-                  }`}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm ${choiceClass(selected)}`}
                   onClick={() => setCategory(item.id)}
                 >
                   <CategoryIconTile category={item.id} size="sm" />
-                  {item.label}
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  <ChipCheck selected={selected} />
                 </button>
               );
             })}
@@ -122,11 +122,10 @@ export function StoreHome() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm ${
-                    selected ? "border border-line-strong bg-elevated text-ink" : "border border-line bg-card text-body"
-                  }`}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(selected)}`}
                   onClick={() => setCategory(item.id)}
                 >
+                  <ChipCheck selected={selected} />
                   {item.label}
                 </button>
               );
@@ -148,9 +147,7 @@ export function StoreHome() {
                   role="tab"
                   data-testid={`store-view-${item.id}`}
                   aria-selected={selected}
-                  className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm ${
-                    selected ? "border-ink text-ink" : "border-transparent text-muted"
-                  }`}
+                  className={`-mb-px inline-flex min-h-11 items-center gap-1.5 px-3 text-sm ${tabClass(selected)}`}
                   onClick={() => setView(item.id)}
                 >
                   {item.id === "saved" ? <Bookmark className="h-3.5 w-3.5" aria-hidden="true" /> : null}
@@ -171,12 +168,11 @@ export function StoreHome() {
                   <button
                     key={item.id}
                     type="button"
-                    className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm ${
-                      selected ? "border border-line-strong bg-elevated text-ink" : "border border-line text-muted"
-                    }`}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(selected)}`}
                     aria-pressed={selected}
                     onClick={() => setDifficulty(item.id)}
                   >
+                    <ChipCheck selected={selected} />
                     {item.label}
                   </button>
                 );
@@ -187,17 +183,17 @@ export function StoreHome() {
                 <span className="tabular-nums">{GALLERY_CARDS.length}</span>개 중{" "}
                 <span className="tabular-nums">{cards.length}</span>개
               </p>
-              <label className="sr-only" htmlFor="store-sort">
+              <label className="text-sm text-muted" htmlFor="store-sort">
                 정렬
               </label>
               <select
                 id="store-sort"
-                className="min-h-11 rounded-lg border border-line bg-elevated px-3 text-sm text-ink"
+                className="choice min-h-11 rounded-lg border-2 border-select bg-select-bg px-3 text-sm font-semibold text-ink"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as SortOption)}
               >
                 {SORT_OPTIONS.map((item) => (
-                  <option key={item.id} value={item.id}>
+                  <option key={item.id} value={item.id} className="bg-elevated font-normal">
                     {item.label}
                   </option>
                 ))}

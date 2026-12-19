@@ -1,5 +1,5 @@
 /**
- * Upserts the static catalog (100 repos) and error patterns into Supabase.
+ * Upserts the static catalog (215 repos) and error patterns into Supabase.
  *   npm run db:seed              # needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
  *   npm run db:seed -- --dry-run # print what would be written, touch nothing
  *

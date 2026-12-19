@@ -26,6 +26,11 @@
   --accent-yellow-bg: rgba(255, 197, 51, 0.14);
   --accent-neutral: #d3d3d4;
   --accent-neutral-bg: rgba(255, 255, 255, 0.08);
+  /* Selected state for every choice control. One colour for every option keeps tools neutral. */
+  --select: #57c1ff;
+  --select-bg: rgba(87, 193, 255, 0.16);
+  --select-ring: rgba(87, 193, 255, 0.32);
+  --select-ink: #07080a;
   color-scheme: dark;
 }
 
@@ -50,6 +55,10 @@
   --color-accent-green: var(--accent-green);
   --color-accent-yellow: var(--accent-yellow);
   --color-accent-neutral: var(--accent-neutral);
+  --color-select: var(--select);
+  --color-select-bg: var(--select-bg);
+  --color-select-ring: var(--select-ring);
+  --color-select-ink: var(--select-ink);
   --font-sans: var(--font-noto), "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
@@ -133,6 +142,33 @@ body {
   transition: border-color 120ms ease;
 }
 
+/* Choice controls (chips, option cards, tabs, radio labels): see components/choice.tsx. */
+.choice {
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.choice:focus-visible,
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.choice:active {
+  transform: translateY(1px);
+}
+
+.store-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.store-card:active {
+  border-color: var(--select);
+}
+
 .progress-fill {
   transition: width 200ms ease;
 }
@@ -171,6 +207,11 @@ body {
 
   .ghost-btn:hover {
     border-color: var(--card-hover);
+  }
+
+  .choice-idle:hover {
+    border-color: var(--line-strong);
+    color: var(--ink);
   }
 
   .bookmark-btn:hover {

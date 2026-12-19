@@ -40,7 +40,7 @@ type MoreInput = {
   highlightKo: string;
 };
 
-function more(input: MoreInput): ExtraSeedInput {
+export function more(input: MoreInput): ExtraSeedInput {
   const { highlightKo, files, ...rest } = input;
   return {
     ...rest,
@@ -50,8 +50,8 @@ function more(input: MoreInput): ExtraSeedInput {
   };
 }
 
-const DESKTOP = ["공식 사이트 또는 GitHub Releases에서 내 OS용 설치 파일 받기"];
-const DOCKER_CHECK = ["docker --version", "docker compose version"];
+export const DESKTOP = ["공식 사이트 또는 GitHub Releases에서 내 OS용 설치 파일 받기"];
+export const DOCKER_CHECK = ["docker --version", "docker compose version"];
 const NO_SPDX = "GitHub API가 SPDX 라이선스를 주지 않았습니다. 저장소의 LICENSE 파일을 확인하세요.";
 
 export const MORE_SEED_INPUTS: ExtraSeedInput[] = [
