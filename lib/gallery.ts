@@ -84,6 +84,63 @@ function sortCards(cards: ProjectCard[], sort: SortOption): ProjectCard[] {
   return copy;
 }
 
+function storeHaystack(card: ProjectCard): string {
+  return [
+    card.id,
+    card.title,
+    card.headlineKo ?? "",
+    card.useCaseKo ?? "",
+    card.language ?? "",
+    ...(card.summaryKo ?? []),
+    ...(card.highlightsKo ?? []),
+    ...(card.stack ?? []),
+    ...(card.categories ?? []),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+export function searchStore(args: {
+  query: string;
+  category: GalleryCategory;
+  difficulty: GalleryDifficulty;
+  sort: SortOption;
+}): ProjectCard[] {
+  const filtered = GALLERY_CARDS.filter(
+    (card) => matchesCategory(card, args.category) && matchesDifficulty(card, args.difficulty),
+  );
+  const query = args.query.trim();
+  if (query.length === 0) return sortCards(filtered, args.sort);
+
+  const needle = query.toLowerCase();
+  const textMatched = filtered.filter((card) => storeHaystack(card).includes(needle));
+  const classified = query.length >= 2 ? classifyQuery(query) : null;
+  const matched =
+    textMatched.length > 0
+      ? textMatched
+      : filtered.filter((card) => {
+          if (!classified?.matched) return false;
+          const haystack = storeHaystack(card);
+          const seed = SEED_REPOS.find((repo) => repo.fullName === card.id);
+          if (!seed) return false;
+          if (seed.categories.includes(classified.category)) return true;
+          if (classified.extraCategories.some((category) => seed.categories.includes(category))) return true;
+          if (classified.tags.some((tag) => seed.tags.includes(tag))) return true;
+          return classified.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()));
+        });
+  const sorted = sortCards(matched, args.sort);
+  return sorted.sort((a, b) => storeNameRank(a, needle) - storeNameRank(b, needle));
+}
+
+function storeNameRank(card: ProjectCard, needle: string): number {
+  const id = card.id.toLowerCase();
+  const name = id.split("/")[1] ?? id;
+  if (name === needle || id === needle) return 0;
+  if (name.startsWith(needle) || id.startsWith(needle)) return 1;
+  if (name.includes(needle) || id.includes(needle)) return 2;
+  return 3;
+}
+
 export function filterGallery(args: {
   query: string;
   category: GalleryCategory;

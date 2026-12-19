@@ -1,51 +1,151 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f6f7f9;
-  --card: #ffffff;
-  --ink: #111318;
-  --muted: #5b616e;
-  --line: #e4e7ee;
-  --accent: #1f6feb;
-  --good: #0f7a45;
-  --warn: #9a6700;
-  --hard: #b42318;
-  color-scheme: light;
+  --canvas: #07080a;
+  --surface: #0d0d0d;
+  --elevated: #101111;
+  --card: #121212;
+  --card-hover: #2f3336;
+  --line: #242728;
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f4f4f6;
+  --body: #cdcdcd;
+  --muted: #9c9c9d;
+  --ash: #6a6b6c;
+  --cta: #ffffff;
+  --cta-ink: #000000;
+  --cta-hover: #e8e8e8;
+  --accent-blue: #57c1ff;
+  --accent-blue-bg: rgba(87, 193, 255, 0.14);
+  --accent-red: #ff6161;
+  --accent-red-bg: rgba(255, 97, 97, 0.14);
+  --accent-green: #59d499;
+  --accent-green-bg: rgba(89, 212, 153, 0.14);
+  --accent-yellow: #ffc533;
+  --accent-yellow-bg: rgba(255, 197, 51, 0.14);
+  --accent-neutral: #d3d3d4;
+  --accent-neutral-bg: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-paper: var(--paper);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
   --color-card: var(--card);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
+  --color-card-hover: var(--card-hover);
   --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-good: var(--good);
-  --color-warn: var(--warn);
-  --color-hard: var(--hard);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-ash: var(--ash);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+  --color-cta-hover: var(--cta-hover);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-red: var(--accent-red);
+  --color-accent-green: var(--accent-green);
+  --color-accent-yellow: var(--accent-yellow);
+  --color-accent-neutral: var(--accent-neutral);
   --font-sans: var(--font-noto), "Noto Sans KR", sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-noto), "Noto Sans KR", sans-serif;
   word-break: keep-all;
+  line-break: strict;
   overflow-wrap: break-word;
 }
 
 ::selection {
-  background: #d6e6ff;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .tab-scroll {
   scrollbar-width: none;
+  touch-action: pan-x;
 }
 
 .tab-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.tabular-nums,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.store-card {
+  transition: border-color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .store-card:hover {
+    border-color: var(--card-hover);
+  }
+
+  .nav-link:hover {
+    color: var(--ink);
+    background: var(--elevated);
+  }
+
+  .ghost-btn:hover {
+    border-color: var(--card-hover);
+  }
+
+  .cta-btn:hover {
+    background: var(--cta-hover);
+  }
+}
+
+.cta-btn:active {
+  background: var(--cta-hover);
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--line-strong);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

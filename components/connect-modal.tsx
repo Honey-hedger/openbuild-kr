@@ -70,13 +70,14 @@ function ConnectDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center" role="presentation">
-      <button className="absolute inset-0 bg-ink/40" type="button" aria-label="닫기" onClick={onClose} />
+      <button className="absolute inset-0 bg-black/60" type="button" aria-label="닫기" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-card p-5 shadow-xl"
+        className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[10px] border border-line bg-card p-5"
+        style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-xl font-semibold tracking-tight">
@@ -85,7 +86,7 @@ function ConnectDialog({
           <button
             ref={closeRef}
             type="button"
-            className="rounded-full border border-line px-3 py-1 text-sm"
+            className="ghost-btn inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm"
             onClick={onClose}
           >
             닫기
@@ -104,8 +105,8 @@ function ConnectDialog({
               return (
                 <label
                   key={id}
-                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-2xl border px-3 text-sm ${
-                    selected ? "border-ink bg-ink text-paper" : "border-line bg-paper"
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm ${
+                    selected ? "border-line-strong bg-elevated text-ink" : "border-line bg-surface text-body"
                   }`}
                 >
                   <input
@@ -126,7 +127,7 @@ function ConnectDialog({
           API 키
           <input
             id="llm-key"
-            className="mt-2 w-full rounded-2xl border border-line bg-paper px-4 py-3 text-base text-ink outline-none focus:border-ink"
+            className="mt-2 w-full rounded-lg border border-line bg-elevated px-4 py-3 text-base text-ink outline-none focus:border-line-strong"
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -156,14 +157,14 @@ function ConnectDialog({
           </p>
         ) : null}
         {message ? (
-          <p className="mt-3 text-sm text-accent" role="status">
+          <p className="mt-3 text-sm text-body" role="status">
             {message}
           </p>
         ) : null}
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
-            className="h-11 w-full shrink-0 rounded-full bg-ink px-4 text-sm text-paper sm:w-auto sm:flex-1"
+            className="cta-btn h-11 w-full shrink-0 rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink sm:w-auto sm:flex-1"
             onClick={save}
           >
             {remember ? "이 브라우저에 저장" : "이 탭에만 저장"}
@@ -171,7 +172,7 @@ function ConnectDialog({
           <button
             type="button"
             data-testid="wipe-user-data"
-            className="h-11 w-full shrink-0 rounded-full border border-line px-4 text-sm sm:w-auto"
+            className="ghost-btn h-11 w-full shrink-0 rounded-lg border border-line px-4 text-sm sm:w-auto"
             onClick={clear}
           >
             내 키·기록 전부 지우기
