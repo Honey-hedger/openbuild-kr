@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const noto = Noto_Sans_KR({
@@ -11,9 +12,27 @@ const noto = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: "openbuild.kr — 한국어 오픈소스 스토어",
-  description:
-    "로그인 없이 한국어로 찾고, 검증된 GitHub 저장소와 README 분석, 단계별 시작 가이드까지 이어 주는 개발자 스토어입니다.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} — 어떤 걸 만드시겠습니까?`,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — 어떤 걸 만드시겠습니까?`,
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — 어떤 걸 만드시겠습니까?`,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {

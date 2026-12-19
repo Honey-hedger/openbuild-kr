@@ -100,7 +100,9 @@ openbuild.kr은 한국어 우선 오픈소스 스토어입니다. 사용자는 *
    20개 패턴 검색과 로그 붙여 넣기 진단, AI 수정 프롬프트 복사. 로그는 서버로 보내지 않습니다. 3-A와 3-B의 마지막 단계에는 `실행하다 에러가 나셨나요? / 에러 119로 바로 해결` 카드 링크를 둡니다.
 
 6. **`/store` 전체 탐색 (보조)**
-   짧은 제목, `/` 단축키 검색, 데스크톱 카테고리 사이드바(`lg:grid-cols-[220px_1fr]`), 모바일 가로 스크롤 카테고리, 난이도 칩, 정렬, `60개 중 N개`. 카드를 누르면 `/repo/[owner]/[name]`.
+   짧은 제목, `/` 단축키 검색, 데스크톱 카테고리 사이드바(`lg:grid-cols-[220px_1fr]`), 모바일 가로 스크롤 카테고리, `전체` / `저장함 N` 밑줄 탭(`role="tab"`), 난이도 칩, 정렬, `60개 중 N개`. 카드를 누르면 `/repo/[owner]/[name]`. 저장함이 비면 `아직 저장한 오픈소스가 없어요.` + `전체 보기`.
+
+   **저장함(북마크)**: 로그인 없이 이 브라우저에만 저장합니다. `/store` 카드 오른쪽 위와 상세 헤더(GitHub 버튼 앞)에 44px 아이콘 버튼(lucide `Bookmark`, 저장되면 채움, `aria-pressed`, `저장` / `저장 해제` 라벨) 하나만 둡니다. 첫 화면 `/`에는 저장 목록을 두지 않습니다.
 
 `/recommend`는 `/explore`로 307 리다이렉트합니다(쿼리 유지).
 
@@ -110,10 +112,16 @@ openbuild.kr은 한국어 우선 오픈소스 스토어입니다. 사용자는 *
 - 선택지는 44px 이상 버튼(`aria-pressed`). 넘어갈 조건이 안 되면 `다음`을 비활성화하고 데스크톱에서 짧은 이유를 보여 줍니다.
 - 스타터 규칙 단계와 첫 프롬프트 단계에서 복사·다운로드하면 버튼은 체크로 바뀌고, 아래에 초록 체크와 함께 다음 행동 한 줄(`복사했어요. 이제 Cursor에 붙여넣으세요.` 등)을 `role="status"`로 보여 줍니다. 단계를 옮기면 지웁니다.
 - 한 단계 안의 흰 주 버튼은 하나(마지막 단계의 프롬프트 복사)뿐입니다.
+- 진행 기록: 고른 내용과 단계는 자동 저장됩니다. 이어서 열면 진행 바 아래에 작은 한 줄 `지난번에 고른 내용을 이어서 보여 드려요.`와 텍스트 버튼 `처음부터`를 둡니다(`role="status"`). 1단계에서는 보이지 않습니다.
 
 ### `내 AI 연결` 모달 문구
 
 비개발자 눈높이의 쉬운 한국어만 씁니다. `sessionStorage`, `localStorage`, `요청 헤더` 같은 개발 용어는 화면에 쓰지 않습니다(테스트로 막습니다). 동작은 `SECURITY.md` 그대로입니다: 기본은 탭을 닫으면 지워짐, `이 브라우저에 기억`을 켠 경우에만 남김, 서버 미저장, OpenRouter·Groq·Gemini·xAI 동등, `내 키·기록 전부 지우기`.
+
+### 공유 이미지와 메타데이터
+
+- OG/Twitter 이미지(1200×630): 배경 `#07080a`, 위에 `openbuild.kr`, 큰 `어떤 걸 만드시겠습니까?`, 첫 화면과 같은 입력창 모양(흰 화살표), 부제 `한국어 오픈소스 탐색 & AI 시작 가이드`, 세 라벨(검증된 오픈소스 60개 · 새로 만들기 가이드 · 에러 119)에 작은 색 사각형. 그라디언트나 장식은 쓰지 않습니다.
+- 페이지 제목은 `페이지 이름 — openbuild.kr`, 설명은 구체적인 한국어 한 문장. `/explore`, `/explore/repos`, `/start`는 검색 색인에서 뺍니다(`noindex, follow`).
 
 ## 7. 카드
 
@@ -139,10 +147,10 @@ openbuild.kr은 한국어 우선 오픈소스 스토어입니다. 사용자는 *
   - `dangerouslySetInnerHTML`을 쓰지 않습니다. README 발췌와 코드는 React 텍스트로만 그립니다.
   - 응답 헤더(`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Powered-By` 미전송)를 바꾸지 않습니다.
   - API 제한, 요청 검증, 키 저장 방식은 디자인 작업에서 건드리지 않습니다.
-  - BYOK 키는 기본 `sessionStorage`, 선택 시에만 기억, `내 키·기록 전부 지우기`로 지웁니다.
+  - BYOK 키는 기본 `sessionStorage`, 선택 시에만 기억, `내 키·기록 전부 지우기`로 지웁니다. 이 버튼은 저장함과 위자드 진행 기록도 함께 지웁니다.
 
 ## 10. 작업 후 점검
 
 - `npm run lint && npm run typecheck && npm run check && npm run build` 통과.
-- 1280px와 390px에서 `/`, `/explore?q=PDF 표 엑셀`, `/explore/repos?q=…`, `/repo/jsvine/pdfplumber?q=…`, `/repo/jsvine/pdfplumber/start?q=…`, `/scratch?q=…`(4단계 끝까지), `/error-119`, `/store`, `내 AI 연결` 모달을 확인합니다. 가로 스크롤이 없어야 합니다.
+- 1280px와 390px에서 `/`, `/explore?q=PDF 표 엑셀`, `/explore/repos?q=…`, `/repo/jsvine/pdfplumber?q=…`, `/repo/jsvine/pdfplumber/start?q=…`, `/scratch?q=…`(5단계 끝까지, 새로 고침 후 이어 보기), `/error-119`, `/store`(저장함 탭), `내 AI 연결` 모달(전부 지우기 후 저장함·진행 기록이 비는지)을 확인합니다. 가로 스크롤이 없어야 합니다.
 - `.claude/skills/`의 `frontend-design`, `mobile-native`, `no-slop-ui`로 마감 점검을 합니다.

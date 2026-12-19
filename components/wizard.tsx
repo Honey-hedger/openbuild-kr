@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, LifeBuoy } from "lucide-react";
+import { ArrowRight, Check, LifeBuoy, RotateCcw } from "lucide-react";
 
 export function WizardProgress({
   steps,
@@ -138,5 +138,23 @@ export function ChoiceButton({
       <span className="shrink-0 text-sm font-medium">{label}</span>
       {hint ? <span className="min-w-0 text-right text-xs text-muted sm:mt-0.5 sm:text-left">{hint}</span> : null}
     </button>
+  );
+}
+
+/** Shown only when a wizard reopened with saved progress from this browser. */
+export function ResumeNotice({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted" role="status" data-testid="resume-notice">
+      <span>지난번에 고른 내용을 이어서 보여 드려요.</span>
+      <button
+        type="button"
+        data-testid="wizard-restart"
+        className="nav-link inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-muted"
+        onClick={onRestart}
+      >
+        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+        처음부터
+      </button>
+    </div>
   );
 }

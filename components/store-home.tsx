@@ -1,10 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CategoryIconTile } from "@/components/category-icon";
+import { useBookmarks } from "@/components/bookmark-button";
 import { StoreCard } from "@/components/store-card";
 import { GALLERY_CARDS, searchStore } from "@/lib/gallery";
+import { repoHref } from "@/lib/repo-route";
 import {
   GALLERY_CATEGORIES,
   GALLERY_DIFFICULTIES,
@@ -20,10 +23,21 @@ export function StoreHome() {
   const [category, setCategory] = useState<GalleryCategory>("all");
   const [difficulty, setDifficulty] = useState<GalleryDifficulty>("all");
   const [sort, setSort] = useState<SortOption>("popular");
+  const [view, setView] = useState<"all" | "saved">("all");
+  const bookmarks = useBookmarks();
 
-  const cards = useMemo(
+  const searched = useMemo(
     () => searchStore({ query, category, difficulty, sort }),
     [query, category, difficulty, sort],
+  );
+  const cards = useMemo(
+    () => (view === "saved" ? searched.filter((card) => bookmarks.includes(card.id)) : searched),
+    [view, searched, bookmarks],
+  );
+  // Repos saved from a live-search detail page are not in the catalog; list them as plain links.
+  const savedOutside = useMemo(
+    () => (view === "saved" ? bookmarks.filter((name) => !GALLERY_CARDS.some((card) => card.id === name)) : []),
+    [view, bookmarks],
   );
 
   useEffect(() => {
@@ -119,6 +133,36 @@ export function StoreHome() {
             })}
           </div>
 
+          <div className="mt-4 flex gap-1 border-b border-line-soft" role="tablist" aria-label="보기">
+            {(
+              [
+                { id: "all", label: "전체" },
+                { id: "saved", label: "저장함" },
+              ] as const
+            ).map((item) => {
+              const selected = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`store-view-${item.id}`}
+                  aria-selected={selected}
+                  className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm ${
+                    selected ? "border-ink text-ink" : "border-transparent text-muted"
+                  }`}
+                  onClick={() => setView(item.id)}
+                >
+                  {item.id === "saved" ? <Bookmark className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                  {item.label}
+                  {item.id === "saved" && bookmarks.length > 0 ? (
+                    <span className="tabular-nums text-xs text-muted">{bookmarks.length}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
               {GALLERY_DIFFICULTIES.map((item) => {
@@ -161,7 +205,19 @@ export function StoreHome() {
             </div>
           </div>
 
-          {cards.length === 0 ? (
+          {view === "saved" && bookmarks.length === 0 ? (
+            <div className="mt-8 rounded-[10px] border border-line bg-card p-6" data-testid="saved-empty">
+              <p className="text-sm text-body">아직 저장한 오픈소스가 없어요.</p>
+              <p className="mt-1 text-sm text-muted">카드 오른쪽 위 책갈피를 누르면 이 브라우저에 담아 둡니다.</p>
+              <button
+                type="button"
+                className="ghost-btn mt-4 inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm"
+                onClick={() => setView("all")}
+              >
+                전체 보기
+              </button>
+            </div>
+          ) : cards.length === 0 && savedOutside.length === 0 ? (
             <div className="mt-8 rounded-[10px] border border-line bg-card p-6">
               <p className="text-sm text-body">조건에 맞는 저장소가 없어요.</p>
               <button
@@ -179,6 +235,23 @@ export function StoreHome() {
               ))}
             </div>
           )}
+          {savedOutside.length > 0 ? (
+            <div className="mt-6">
+              <p className="text-xs text-muted">검색으로 찾아 저장한 저장소</p>
+              <ul className="mt-2 space-y-1">
+                {savedOutside.map((name) => {
+                  const href = repoHref(name);
+                  return href ? (
+                    <li key={name}>
+                      <Link href={href} className="inline-flex min-h-11 items-center text-sm text-body hover:text-ink">
+                        {name}
+                      </Link>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </div>
+          ) : null}
         </section>
       </div>
     </main>

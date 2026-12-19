@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-meta";
 import { Suspense } from "react";
 import { ExploreChoice } from "@/components/explore-view";
 
-export const metadata: Metadata = {
-  title: "어떻게 만들까요? — openbuild.kr",
-  description: "이미 있는 오픈소스를 쓸지, AI로 처음부터 만들지 고릅니다.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "어떻게 만들까요?",
+  description: "이미 있는 오픈소스를 써서 만들지, AI로 처음부터 새로 만들지 하나를 고릅니다.",
+  path: "/explore",
+  index: false,
+});
 
 export default function ExplorePage() {
   return (

@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { CopyButton } from "@/components/copy-button";
 import { OriginCrumb, StartGuideLink } from "@/components/goal-links";
 import { formatDate, formatStars } from "@/lib/format";
@@ -115,10 +116,11 @@ export function RepoDetailView({
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+          <BookmarkButton fullName={fullName} label={name} bordered />
           {github ? (
             <a
-              className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
+              className="ghost-btn inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm sm:flex-none"
               href={github}
               target="_blank"
               rel="noreferrer"
@@ -129,7 +131,7 @@ export function RepoDetailView({
           ) : null}
           <StartGuideLink
             fullName={fullName}
-            className="cta-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink"
+            className="cta-btn inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink sm:w-auto"
           >
             단계별 시작 가이드 →
           </StartGuideLink>

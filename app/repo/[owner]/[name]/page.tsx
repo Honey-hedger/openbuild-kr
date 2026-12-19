@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RepoDetailView } from "@/components/repo-detail-view";
-import { catalogCard, parseRepoRoute } from "@/lib/repo-route";
+import { pageMetadata } from "@/lib/page-meta";
+import { catalogCard, parseRepoRoute, repoHref } from "@/lib/repo-route";
 import { SEED_REPOS } from "@/lib/seed-catalog";
 
 type RepoParams = { owner: string; name: string };
@@ -16,11 +17,20 @@ export function generateStaticParams(): RepoParams[] {
 export async function generateMetadata({ params }: { params: Promise<RepoParams> }): Promise<Metadata> {
   const { owner, name } = await params;
   const fullName = parseRepoRoute(owner, name);
-  if (!fullName) return { title: "저장소를 찾을 수 없음 — openbuild.kr" };
-  return {
-    title: `${fullName} — openbuild.kr`,
-    description: `${fullName} 공개 저장소의 한국어 소개와 실시간 README 분석입니다.`,
-  };
+  if (!fullName) return { title: "저장소를 찾을 수 없어요", robots: { index: false, follow: false } };
+  const card = catalogCard(fullName);
+  const headline = card?.headlineKo ?? card?.summaryKo[0];
+  const description = headline
+    ? `${headline} ${card?.useCaseKo ?? ""} 한국어 소개, 실시간 README 분석, 설치 명령과 단계별 시작 가이드.`.replace(/\s+/g, " ").trim()
+    : `${fullName} 공개 저장소의 실시간 README 분석과 설치 명령, 단계별 시작 가이드입니다.`;
+  const repoName = fullName.split("/")[1] ?? fullName;
+  return pageMetadata({
+    title: `${repoName} (${fullName}) 한국어 소개와 시작 가이드`,
+    description: description.slice(0, 160),
+    path: repoHref(fullName) ?? "/store",
+    // Only the 60 reviewed repos are indexed. Other public names reach this page from live search.
+    index: Boolean(card),
+  });
 }
 
 export default async function RepoDetailPage({ params }: { params: Promise<RepoParams> }) {

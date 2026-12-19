@@ -44,7 +44,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 | Name | Role |
 | --- | --- |
-| `GITHUB_TOKEN` | Optional. Higher GitHub Search rate limit. Public read is enough. |
+| `GITHUB_TOKEN` | Optional. Public read is enough. Sent only to `api.github.com` as `Authorization: Bearer`. On 401 (or a non-rate-limit 403) the token is benched for 10 minutes and the request is retried once without it; after that the local catalog is used. The value is never logged or returned. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Origin for canonical links, OG tags, `sitemap.xml`, `robots.txt`. Default `https://openbuild-kr.vercel.app`. |
 | `ALLOW_SERVER_LLM_FALLBACK` | Must be exactly `true` before any server model key is used. |
 | `GROQ_API_KEY` | Optional server key for Groq. Ignored unless the fallback flag is `true`. |
 | `GEMINI_API_KEY` | Optional server key for Gemini. Ignored unless the fallback flag is `true`. |
@@ -54,6 +55,20 @@ Open [http://localhost:3000](http://localhost:3000).
 Browser keys for OpenRouter, Groq, Gemini, and xAI are optional and equal. They default to `sessionStorage` and move to `localStorage` only when the visitor checks `이 브라우저에 기억`. They are sent as `x-llm-provider` and `x-llm-api-key` when asking for recommendations or an optional Korean README summary. The app does not write them to disk, logs, or a database. A short or invalid visitor key does not fall back to a server key. OpenRouter is browser-only. See [SECURITY.md](SECURITY.md).
 
 방문자 키(OpenRouter, Groq, Gemini, xAI)는 선택 사항이고 역할이 같습니다. 기본은 이 탭의 `sessionStorage`이고, `이 브라우저에 기억`을 켠 경우에만 `localStorage`에 남습니다. 추천 요청의 헤더로만 전달됩니다. 서버 키는 `ALLOW_SERVER_LLM_FALLBACK=true`일 때만 쓰고, 방문자가 잘못된 키를 보내면 서버 키로 바꾸지 않습니다. OpenRouter는 브라우저 키만 받습니다.
+
+## 저장함과 진행 기록 / Saved list and progress
+
+- `/store` 카드와 `/repo/[owner]/[name]`의 북마크 버튼으로 로그인 없이 저장합니다. `/store`의 `전체` / `저장함` 탭으로 거릅니다. 첫 화면 `/`에는 보여 주지 않습니다.
+- `/scratch`와 `/repo/.../start` 위자드는 고른 내용(환경, 비용, AI 도구, 단계)을 자동 저장하고, 새로 고침해도 이어서 보여 줍니다. `처음부터`로 지웁니다.
+- 둘 다 이 브라우저에만 남고, `내 키·기록 전부 지우기`가 키와 함께 전부 지웁니다.
+
+## 캐시 / Cache
+
+`lib/cache.ts` defines a small async `CacheStore` (`get`/`set`/`delete`). Today it is an in-memory TTL + LRU cache per server instance (GitHub search 10 min, failures 60 s, repo detail 5 min). Only public GitHub data goes in. A Supabase or Redis store can implement the same interface later.
+
+## 공유와 검색 / Sharing and search
+
+`app/opengraph-image.tsx` and `app/twitter-image.tsx` render a 1200×630 card at build time with a Noto Sans KR glyph subset (`assets/fonts/`). `app/sitemap.ts` lists `/`, `/store`, `/error-119` and the 60 catalog repos; `app/robots.ts` keeps `/api/` and `/explore` out of the index. Each page sets Korean title, description, canonical and share tags through `lib/page-meta.ts`.
 
 ## 추천이 고르는 법 / How a pick is made
 

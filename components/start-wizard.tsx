@@ -5,7 +5,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { useGoal } from "@/components/goal-links";
-import { ChoiceButton, CopiedHint, Error119Cta, WizardNav, WizardProgress } from "@/components/wizard";
+import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
 import { downloadText } from "@/lib/clipboard";
 import { repoGoalHref } from "@/lib/flow";
 import { buildGuide } from "@/lib/guide";
@@ -13,7 +13,8 @@ import { llmRequestHeaders } from "@/lib/llm-headers";
 import { cardFromDetail } from "@/lib/repo-route";
 import { SCRATCH_ENV_OPTIONS, envToWhere, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
 import { buildStarterKit, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { readAiTool, subscribeAiTool, writeAiTool } from "@/lib/storage";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { parseStartProgress } from "@/lib/wizard-progress";
 import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
 
 const STEPS = [
@@ -46,18 +47,37 @@ function StartBody({
   goalFromUrl: string;
 }) {
   const savedTool = useSyncExternalStore(subscribeAiTool, getSavedTool, getSavedToolServer);
-  const [step, setStep] = useState(1);
-  const [pickedTool, setPickedTool] = useState<AiTool | null>(null);
-  const [env, setEnv] = useState<ScratchEnv>("pc");
-  const [starterOverride, setStarterOverride] = useState<StarterKind | null>(null);
+  // Progress is kept per repo and per goal. This body renders only in the browser (inside the useGoal Suspense).
+  const scope = `${fullName}\n${goalFromUrl}`;
+  const [restored] = useState(() => parseStartProgress(readWizard("start", scope), readAiTool()));
+  const [resumed, setResumed] = useState(() => (restored?.step ?? 1) > 1);
+  const [step, setStep] = useState(() => restored?.step ?? 1);
+  const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
+  const [env, setEnv] = useState<ScratchEnv>(() => restored?.env ?? "pc");
+  const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
   const [hint, setHint] = useState<string | null>(null);
-  const [goalDraft, setGoalDraft] = useState(goalFromUrl);
+  const [goalDraft, setGoalDraft] = useState(() => restored?.goal || goalFromUrl);
   const [detail, setDetail] = useState<RepoDetailResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const detailHref = repoGoalHref(fullName, goalFromUrl);
   const tool = pickedTool ?? savedTool;
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
+
+  useEffect(() => {
+    writeWizard("start", scope, { step, tool: pickedTool, env, starter: starterOverride, goal: goalDraft });
+  }, [scope, step, pickedTool, env, starterOverride, goalDraft]);
+
+  function restart() {
+    clearWizard("start", scope);
+    setResumed(false);
+    setHint(null);
+    setStep(1);
+    setPickedTool(null);
+    setEnv("pc");
+    setStarterOverride(null);
+    setGoalDraft(goalFromUrl);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -116,6 +136,7 @@ function StartBody({
       <p className="mt-2 text-sm leading-7 text-body">한 번에 한 단계만 진행합니다.</p>
 
       <WizardProgress steps={STEPS} current={step} />
+      {resumed ? <ResumeNotice onRestart={restart} /> : null}
 
       <section className="mt-5 rounded-[10px] border border-line bg-card p-5 sm:p-6">
         {step === 1 ? (

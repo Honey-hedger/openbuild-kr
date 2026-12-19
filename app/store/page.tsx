@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/page-meta";
 import { StoreHome } from "@/components/store-home";
 
-export const metadata: Metadata = {
-  title: "스토어 — openbuild.kr",
-  description: "검증된 공개 오픈소스 60개를 카테고리와 난이도로 둘러봅니다.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "오픈소스 스토어 · 검증된 저장소 60개",
+  description: "PDF·영상·금융·자동화·AI 에이전트·노트 분야의 검증된 공개 오픈소스 60개를 난이도와 준비 시간으로 둘러보고 저장해 둡니다.",
+  path: "/store",
+});
 
 export default function StorePage() {
   return <StoreHome />;

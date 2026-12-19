@@ -292,3 +292,7 @@ export function buildScratchPrompt(plan: ScratchPlan, tool: AiTool): string {
     "없는 패키지, 없는 함수, 없는 모델 이름을 만들지 마라.",
   ].join("\n");
 }
+
+export function parseScratchCost(value: unknown): ScratchCost | null {
+  return typeof value === "string" && (SCRATCH_COSTS as readonly string[]).includes(value) ? (value as ScratchCost) : null;
+}

@@ -28,6 +28,22 @@ import {
   starterKindForTool,
 } from "./scratch-plan";
 import { AI_TOOLS, AI_TOOL_LABEL, LLM_PROVIDERS, parseRecommendInput } from "./types";
+import { cached, createMemoryCache } from "./cache";
+import { githubGet, isRateLimited, resetGithubTokenBench } from "./github-client";
+import { pageMetadata } from "./page-meta";
+import { SITE_URL } from "./site";
+import {
+  clearAllUserState,
+  getBookmarksSnapshot,
+  parseBookmarks,
+  readWizard,
+  toggleBookmark,
+  writeLlm,
+  writeWizard,
+} from "./storage";
+import { parseScratchProgress, parseStartProgress } from "./wizard-progress";
+import robots from "../app/robots";
+import sitemap from "../app/sitemap";
 
 const now = new Date("2026-12-18T00:00:00Z");
 const headers = new Headers();
@@ -475,4 +491,182 @@ test("connect modal speaks plain Korean and keeps every provider equal", () => {
   assert.match(source, /LLM_PROVIDERS\.map/);
   assert.equal(/추천/.test(source), false);
   assert.equal(LLM_PROVIDERS.length, 4);
+});
+
+test("memory cache honours TTL, evicts least recently used, and skips ttl 0", async () => {
+  let clock = 1_000;
+  const store = createMemoryCache({ maxEntries: 2, now: () => clock });
+  await store.set("a", 1, 100);
+  await store.set("b", 2, 100);
+  assert.equal(await store.get("a"), 1); // a is now most recent
+  await store.set("c", 3, 100); // evicts b
+  assert.equal(await store.get("b"), undefined);
+  assert.equal(await store.get("c"), 3);
+  clock += 101;
+  assert.equal(await store.get("a"), undefined);
+
+  let loads = 0;
+  const load = async () => {
+    loads += 1;
+    return { ok: false };
+  };
+  await cached("k", () => 0, load, store);
+  await cached("k", () => 0, load, store);
+  assert.equal(loads, 2, "ttl 0 is never cached");
+  await cached("k2", () => 50, load, store);
+  await cached("k2", () => 50, load, store);
+  assert.equal(loads, 3);
+});
+
+test("github token is attached, and a rejected token falls back to anonymous without leaking", async () => {
+  const previous = process.env.GITHUB_TOKEN;
+  const secret = "ghp_secretvalue1234567890";
+  process.env.GITHUB_TOKEN = secret;
+  resetGithubTokenBench();
+  const logged: string[] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => logged.push(args.map(String).join(" "));
+  try {
+    const seen: (string | null)[] = [];
+    const ok = await githubGet("/repos/jsvine/pdfplumber", {
+      fetcher: async (_url, init) => {
+        seen.push(new Headers(init.headers).get("authorization"));
+        return new Response("{}", { status: 200 });
+      },
+    });
+    assert.equal(ok.auth, "token");
+    assert.deepEqual([...seen], [`Bearer ${secret}`]);
+
+    seen.length = 0;
+    const retried = await githubGet("/repos/jsvine/pdfplumber", {
+      fetcher: async (_url, init) => {
+        const auth = new Headers(init.headers).get("authorization");
+        seen.push(auth);
+        return new Response("{}", { status: auth ? 401 : 200 });
+      },
+    });
+    assert.equal(retried.auth, "anonymous");
+    assert.equal(retried.response.status, 200);
+    assert.deepEqual([...seen], [`Bearer ${secret}`, null]);
+
+    // While benched, the token is not sent at all.
+    seen.length = 0;
+    await githubGet("/repos/a/b", {
+      fetcher: async (_url, init) => {
+        seen.push(new Headers(init.headers).get("authorization"));
+        return new Response("{}", { status: 200 });
+      },
+    });
+    assert.deepEqual([...seen], [null]);
+    resetGithubTokenBench();
+
+    // A rate-limit 403 is not mistaken for a bad token.
+    seen.length = 0;
+    const limited = await githubGet("/search/repositories?q=x", {
+      fetcher: async (_url, init) => {
+        seen.push(new Headers(init.headers).get("authorization"));
+        return new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+      },
+    });
+    assert.equal(limited.auth, "token");
+    assert.equal(seen.length, 1);
+    assert.equal(isRateLimited(limited.response), true);
+
+    await assert.rejects(githubGet("https://evil.example/x"));
+    assert.equal(logged.some((line) => line.includes(secret)), false, "token must not be logged");
+  } finally {
+    console.error = originalError;
+    resetGithubTokenBench();
+    if (previous === undefined) delete process.env.GITHUB_TOKEN;
+    else process.env.GITHUB_TOKEN = previous;
+  }
+});
+
+test("saved bookmarks and wizard progress are validated on read", () => {
+  assert.deepEqual(parseBookmarks(JSON.stringify(["jsvine/pdfplumber", "../x", 3, "jsvine/pdfplumber", "a/b"])), [
+    "jsvine/pdfplumber",
+    "a/b",
+  ]);
+  assert.deepEqual(parseBookmarks("not json"), []);
+  assert.deepEqual(parseBookmarks(JSON.stringify({ a: 1 })), []);
+
+  assert.equal(parseScratchProgress(null, null), null);
+  const bad = parseScratchProgress({ step: 99, env: "moon", cost: "free", tool: "skynet", starter: "x" }, null);
+  assert.deepEqual(bad, { step: 1, env: null, cost: null, tool: null, starter: null });
+  assert.equal(parseScratchProgress({ step: 4, env: "web", cost: null }, "cursor")?.step, 2, "no cost, back to step 2");
+  assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, null)?.step, 3, "no tool, back to step 3");
+  assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, "grok")?.step, 5);
+  const start = parseStartProgress({ step: 3, tool: "claude", env: "mobile", starter: "claude", goal: " a\u0000b " }, null);
+  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b" });
+  assert.equal(parseStartProgress({ step: 3 }, null)?.step, 1);
+});
+
+test("wiping user data clears keys, bookmarks and wizard progress together", () => {
+  class MemoryStorage {
+    private map = new Map<string, string>();
+    get length() {
+      return this.map.size;
+    }
+    key(index: number) {
+      return [...this.map.keys()][index] ?? null;
+    }
+    getItem(key: string) {
+      return this.map.get(key) ?? null;
+    }
+    setItem(key: string, value: string) {
+      this.map.set(key, String(value));
+    }
+    removeItem(key: string) {
+      this.map.delete(key);
+    }
+  }
+  const local = new MemoryStorage();
+  const session = new MemoryStorage();
+  const globals = globalThis as unknown as { window?: unknown };
+  const previous = globals.window;
+  globals.window = { localStorage: local, sessionStorage: session };
+  try {
+    local.setItem("other-site:keep", "1");
+    writeLlm({ provider: "groq", apiKey: "gsk_1234567890abcdef" }, false);
+    writeLlm({ provider: "gemini", apiKey: "AIza1234567890abcdef" }, true);
+    assert.equal(toggleBookmark("jsvine/pdfplumber"), true);
+    assert.equal(toggleBookmark("../etc"), false);
+    writeWizard("scratch", "PDF 표", { step: 3 });
+    assert.deepEqual(getBookmarksSnapshot(), ["jsvine/pdfplumber"]);
+    assert.ok(readWizard("scratch", "PDF 표"));
+    assert.ok(local.length >= 3);
+
+    clearAllUserState();
+    assert.deepEqual(getBookmarksSnapshot(), []);
+    assert.equal(readWizard("scratch", "PDF 표"), null);
+    assert.equal(session.length, 0);
+    assert.equal(local.length, 1, "only other sites' keys remain");
+    assert.equal(local.getItem("other-site:keep"), "1");
+  } finally {
+    globals.window = previous;
+  }
+});
+
+test("sitemap, robots and page metadata point at the public site", () => {
+  const entries = sitemap();
+  const urls = entries.map((entry) => entry.url);
+  for (const path of ["/", "/store", "/error-119"]) assert.ok(urls.includes(`${SITE_URL}${path}`), path);
+  const repoUrls = urls.filter((url) => url.startsWith(`${SITE_URL}/repo/`));
+  assert.equal(repoUrls.length, 60);
+  assert.ok(urls.every((url) => url.startsWith(SITE_URL) && !url.includes("..")));
+  assert.equal(new Set(urls).size, urls.length);
+
+  const rules = robots();
+  assert.equal(rules.sitemap, `${SITE_URL}/sitemap.xml`);
+  const disallow = Array.isArray(rules.rules) ? rules.rules[0]?.disallow : rules.rules.disallow;
+  assert.ok(([] as string[]).concat(disallow ?? []).includes("/api/"));
+
+  const meta = pageMetadata({ title: "스토어", description: "설명", path: "/store" });
+  assert.equal(meta.openGraph?.locale, "ko_KR");
+  assert.equal(meta.alternates?.canonical, "/store");
+  assert.equal(meta.robots, undefined);
+  assert.deepEqual(pageMetadata({ title: "x", description: "y", path: "/explore", index: false }).robots, {
+    index: false,
+    follow: true,
+  });
 });

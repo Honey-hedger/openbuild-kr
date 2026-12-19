@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { ArrowLeft, Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ChoiceButton, CopiedHint, Error119Cta, WizardNav, WizardProgress } from "@/components/wizard";
+import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
 import { downloadText } from "@/lib/clipboard";
 import { exploreHref } from "@/lib/flow";
 import {
@@ -21,7 +21,8 @@ import {
   type ScratchEnv,
 } from "@/lib/scratch-plan";
 import { STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { readAiTool, subscribeAiTool, writeAiTool } from "@/lib/storage";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { parseScratchProgress } from "@/lib/wizard-progress";
 import { AI_TOOLS, AI_TOOL_LABEL, type AiTool } from "@/lib/types";
 
 const STEPS = [
@@ -48,11 +49,16 @@ export function ScratchWizard() {
 
 function ScratchBody({ goal }: { goal: string }) {
   const savedTool = useSyncExternalStore(subscribeAiTool, getSavedTool, getSavedToolServer);
-  const [step, setStep] = useState(1);
-  const [env, setEnv] = useState<ScratchEnv>(() => inferScratchEnv(goal));
-  const [cost, setCost] = useState<ScratchCost | null>(null);
-  const [pickedTool, setPickedTool] = useState<AiTool | null>(null);
-  const [starterOverride, setStarterOverride] = useState<StarterKind | null>(null);
+  // This body renders only in the browser (useSearchParams bails out of prerendering), so reading storage here is safe.
+  const [restored] = useState(() =>
+    goal.length >= 2 ? parseScratchProgress(readWizard("scratch", goal), readAiTool()) : null,
+  );
+  const [resumed, setResumed] = useState(() => (restored?.step ?? 1) > 1);
+  const [step, setStep] = useState(() => restored?.step ?? 1);
+  const [env, setEnv] = useState<ScratchEnv>(() => restored?.env ?? inferScratchEnv(goal));
+  const [cost, setCost] = useState<ScratchCost | null>(() => restored?.cost ?? null);
+  const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
+  const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const tool = pickedTool ?? savedTool;
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
@@ -61,6 +67,22 @@ function ScratchBody({ goal }: { goal: string }) {
   const plan = useMemo(() => buildScratchPlan(goal, env, cost ?? "free-local"), [goal, env, cost]);
   const starterText = useMemo(() => buildScratchStarter(plan, starter), [plan, starter]);
   const prompt = useMemo(() => (tool ? buildScratchPrompt(plan, tool) : ""), [plan, tool]);
+
+  useEffect(() => {
+    if (goal.length < 2) return;
+    writeWizard("scratch", goal, { step, env, cost, tool: pickedTool, starter: starterOverride });
+  }, [goal, step, env, cost, pickedTool, starterOverride]);
+
+  function restart() {
+    clearWizard("scratch", goal);
+    setResumed(false);
+    setHint(null);
+    setStep(1);
+    setEnv(inferScratchEnv(goal));
+    setCost(null);
+    setPickedTool(null);
+    setStarterOverride(null);
+  }
 
   if (goal.length < 2) {
     return (
@@ -101,6 +123,7 @@ function ScratchBody({ goal }: { goal: string }) {
       </p>
 
       <WizardProgress steps={STEPS} current={step} />
+      {resumed ? <ResumeNotice onRestart={restart} /> : null}
 
       <section className="mt-4 rounded-[10px] border border-line bg-card p-4 sm:mt-5 sm:p-6">
         {step === 1 ? (
