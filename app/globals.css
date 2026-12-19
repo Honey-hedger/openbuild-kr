@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3efe6;
-  --card: #fffdf8;
-  --ink: #1b1914;
-  --muted: #5e574e;
-  --line: #e0d6c8;
-  --accent: #9f3b16;
-  --good: #145c38;
-  --warn: #8a5a00;
-  --hard: #8d2f2f;
+  --paper: #f6f7f9;
+  --card: #ffffff;
+  --ink: #111318;
+  --muted: #5b616e;
+  --line: #e4e7ee;
+  --accent: #1f6feb;
+  --good: #0f7a45;
+  --warn: #9a6700;
+  --hard: #b42318;
   color-scheme: light;
 }
 
@@ -26,12 +26,26 @@
   --font-sans: var(--font-noto), "Noto Sans KR", sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-noto), "Noto Sans KR", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 ::selection {
-  background: #f0d2c4;
+  background: #d6e6ff;
+}
+
+.tab-scroll {
+  scrollbar-width: none;
+}
+
+.tab-scroll::-webkit-scrollbar {
+  display: none;
 }

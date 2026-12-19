@@ -72,4 +72,6 @@ export function createRateLimiter(options: LimiterOptions = {}) {
   };
 }
 
-export const recommendRateLimit = createRateLimiter();
+/** Shared by /api/recommend and /api/repo-detail. */
+export const apiRateLimit = createRateLimiter();
+export const recommendRateLimit = apiRateLimit;

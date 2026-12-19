@@ -34,6 +34,12 @@ function card(input: {
     run: input.run,
     note: input.note,
     files: input.files,
+    headlineKo: input.summaryKo[0],
+    useCaseKo: input.summaryKo[1],
+    prosKo: input.summaryKo[1],
+    watchoutKo: input.summaryKo[2],
+    setupMinutes: input.difficulty === "beginner" ? 15 : 30,
+    highlightsKo: [input.summaryKo[1], `준비 시간 약 ${input.difficulty === "beginner" ? 15 : 30}분`, input.summaryKo[2]],
   };
 }
 

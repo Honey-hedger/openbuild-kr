@@ -128,6 +128,7 @@ function seedCandidate(repo: SeedRepo, live?: LiveRepo): Candidate {
       needsPaidApi: repo.needsPaidApi,
       extraSetup: repo.extraSetup,
       curated: true,
+      koreanText: [repo.headlineKo, repo.useCaseKo, repo.prosKo, repo.watchoutKo, ...repo.summaryKo].join(" "),
     },
     card: {
       kind: "repo",
@@ -148,6 +149,13 @@ function seedCandidate(repo: SeedRepo, live?: LiveRepo): Candidate {
       note: repo.note,
       files: repo.files,
       stepPrompts: repo.stepPrompts,
+      headlineKo: repo.headlineKo,
+      useCaseKo: repo.useCaseKo,
+      prosKo: repo.prosKo,
+      watchoutKo: repo.watchoutKo,
+      setupMinutes: repo.setupMinutes,
+      highlightsKo: repo.highlightsKo,
+      categories: repo.categories,
     },
   };
 }
@@ -190,6 +198,17 @@ function liveCandidate(repo: LiveRepo): Candidate {
       run: starter.run,
       note: "기본 목록에 없는 저장소입니다. 설치 명령은 README의 현재 빠른 시작을 기준으로 하세요.",
       files: starter.files,
+      headlineKo: repo.description || `${repo.fullName} 공개 저장소`,
+      useCaseKo: "기본 목록 밖의 실시간 검색 결과입니다. README를 열어 설치 방법을 확인하세요.",
+      prosKo: `스타 ${formatStars(repo.stars)}개인 공개 저장소입니다.`,
+      watchoutKo: "설치 명령은 README의 현재 빠른 시작을 기준으로 하세요.",
+      setupMinutes: 20,
+      highlightsKo: [
+        repo.description || "GitHub 실시간 검색 결과",
+        "준비 시간 약 20분",
+        "설치 전 README 확인",
+      ],
+      categories,
     },
   };
 }
@@ -326,8 +345,8 @@ export async function recommend(
   const pool = relevant.length >= 2 ? relevant : ranked;
   const qualified = pool.filter((item) => item.score >= MIN_SCORE);
   const sourcePool = qualified.length >= 2 ? qualified : pool;
-  let picked = sourcePool.slice(0, 3);
-  if (extraCategories.length > 0 && picked.length === 3) {
+  let picked = sourcePool.slice(0, 6);
+  if (extraCategories.length > 0 && picked.length >= 3) {
     const coversExtra = picked.some((item) =>
       extraCategories.some((extra) => item.candidate.scoreable.categories.includes(extra)),
     );
@@ -337,7 +356,7 @@ export async function recommend(
           item.score >= MIN_SCORE &&
           extraCategories.some((extra) => item.candidate.scoreable.categories.includes(extra)),
       );
-      if (extraHit && !picked.includes(extraHit)) picked = [...picked.slice(0, 2), extraHit];
+      if (extraHit && !picked.includes(extraHit)) picked = [...picked.slice(0, 5), extraHit];
     }
   }
 

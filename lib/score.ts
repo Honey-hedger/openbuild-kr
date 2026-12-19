@@ -14,6 +14,7 @@ export type Scoreable = {
   needsPaidApi: boolean;
   extraSetup: boolean;
   curated: boolean;
+  koreanText?: string;
 };
 
 export type ScoreContext = {
@@ -39,7 +40,8 @@ export function scoreRepo(repo: Scoreable, ctx: ScoreContext): number {
     if (extra !== ctx.category && repo.categories.includes(extra)) score += 30;
   }
 
-  const haystack = `${repo.fullName} ${repo.description} ${repo.tags.join(" ")} ${repo.categories.join(" ")}`.toLowerCase();
+  const haystack =
+    `${repo.fullName} ${repo.description} ${repo.tags.join(" ")} ${repo.categories.join(" ")} ${repo.koreanText ?? ""}`.toLowerCase();
   let keywordHits = 0;
   for (const keyword of ctx.keywords) {
     if (keyword.length < 3) continue;
@@ -70,6 +72,7 @@ export function scoreRepo(repo: Scoreable, ctx: ScoreContext): number {
 
   if (ctx.where === "pc" && (repo.form === "cli" || repo.form === "library")) score += 6;
   if (ctx.where === "web" && repo.form === "web") score += 12;
+  if (ctx.where === "server" && (repo.form === "web" || repo.heavy)) score += 8;
   if (ctx.where === "messenger" && repo.form !== "bot" && !repo.categories.includes("messenger")) {
     score -= 16;
   }

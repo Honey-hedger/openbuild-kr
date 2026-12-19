@@ -12,7 +12,7 @@ export const CATEGORIES = [
 
 export type Category = (typeof CATEGORIES)[number];
 
-export const WHERE_OPTIONS = ["web", "pc", "messenger", "recommend"] as const;
+export const WHERE_OPTIONS = ["web", "pc", "server", "messenger", "recommend"] as const;
 export type Where = (typeof WHERE_OPTIONS)[number];
 
 export const EXPERIENCE_OPTIONS = ["none", "basic", "dev", "recommend"] as const;
@@ -78,6 +78,13 @@ export type ProjectCard = {
   files: string[];
   summaryAi?: boolean;
   stepPrompts?: StepPrompts;
+  headlineKo?: string;
+  useCaseKo?: string;
+  prosKo?: string;
+  watchoutKo?: string;
+  setupMinutes?: number;
+  highlightsKo?: string[];
+  categories?: Category[];
 };
 
 export type RecommendResponse = {
@@ -128,21 +135,22 @@ export function isAiTool(value: string): value is AiTool {
 
 export const WHERE_LABEL: Record<Where, string> = {
   web: "웹",
-  pc: "내 PC(윈도우·맥)",
+  pc: "PC",
+  server: "서버",
   messenger: "메신저(텔레그램·디스코드)",
   recommend: "추천대로",
 };
 
 export const EXPERIENCE_LABEL: Record<Experience, string> = {
-  none: "아예 모름(AI에 전부 맡김)",
-  basic: "기초만 앎",
+  none: "처음",
+  basic: "조금 해봄",
   dev: "개발자",
   recommend: "추천대로",
 };
 
 export const OPS_LABEL: Record<Ops, string> = {
-  "free-local": "완전 무료·로컬",
-  "free-deploy": "무료 서버 배포",
+  "free-local": "무료 로컬",
+  "free-deploy": "웹 배포",
   "paid-ok": "유료 API 조금 OK",
   recommend: "추천대로",
 };
@@ -156,10 +164,83 @@ export const AI_TOOL_LABEL: Record<AiTool, string> = {
 };
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  beginner: "초",
-  intermediate: "중",
-  advanced: "상",
+  beginner: "입문",
+  intermediate: "중급",
+  advanced: "고급",
 };
+
+export const GALLERY_CATEGORIES = [
+  { id: "all", label: "전체" },
+  { id: "pdf", label: "PDF·문서" },
+  { id: "media", label: "영상·요약" },
+  { id: "finance", label: "금융·데이터" },
+  { id: "automation", label: "자동화·봇" },
+  { id: "agent", label: "AI 에이전트" },
+  { id: "productivity", label: "생산성·노트" },
+] as const;
+
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number]["id"];
+
+export const GALLERY_DIFFICULTIES = [
+  { id: "all", label: "전체" },
+  { id: "beginner", label: "입문" },
+  { id: "intermediate", label: "중급" },
+  { id: "advanced", label: "고급" },
+] as const;
+
+export type GalleryDifficulty = (typeof GALLERY_DIFFICULTIES)[number]["id"];
+
+export const SORT_OPTIONS = [
+  { id: "popular", label: "인기순" },
+  { id: "updated", label: "최근 업데이트" },
+  { id: "beginner", label: "입문자 추천" },
+] as const;
+
+export type SortOption = (typeof SORT_OPTIONS)[number]["id"];
+
+export type RepoDetailParsed = {
+  commands: string[];
+  requirements: string[];
+  excerpt: string;
+};
+
+export type RepoDetailAiSummary = {
+  featuresKo: [string, string, string];
+  difficultyReasonKo: string;
+  checklistKo: string[];
+};
+
+export type RepoDetailResponse = {
+  fullName: string;
+  url: string;
+  description: string;
+  stars: number;
+  openIssues: number;
+  license: string | null;
+  defaultBranch: string;
+  pushedAt: string | null;
+  language: string | null;
+  parsed: RepoDetailParsed;
+  summaryPrompt: string;
+  aiSummary: RepoDetailAiSummary | null;
+  llm: LlmStatus;
+  curated: boolean;
+  headlineKo: string | null;
+  useCaseKo: string | null;
+  prosKo: string | null;
+  watchoutKo: string | null;
+  setupMinutes: number | null;
+  prerequisites: string[];
+};
+
+export function parseRepoDetailInput(body: unknown): { fullName: string } | null {
+  if (!body || typeof body !== "object") return null;
+  const record = body as Record<string, unknown>;
+  if (typeof record.fullName !== "string") return null;
+  const fullName = record.fullName.trim();
+  if (!fullName) return null;
+  return { fullName };
+}
 
 export const LLM_PROVIDER_LABEL: Record<LlmProvider, string> = {
   openrouter: "OpenRouter",

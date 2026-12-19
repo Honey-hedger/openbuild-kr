@@ -1,4 +1,5 @@
 import promptRows from "../data/curated-step-prompts.json";
+import { EXTRA_SEED_INPUTS } from "./seed-extra";
 import type { Category, Difficulty, RepoForm, StepPrompts } from "./types";
 
 export type SeedRepo = {
@@ -23,6 +24,12 @@ export type SeedRepo = {
   note: string;
   files: string[];
   stepPrompts?: StepPrompts;
+  headlineKo: string;
+  useCaseKo: string;
+  prosKo: string;
+  watchoutKo: string;
+  setupMinutes: number;
+  highlightsKo: string[];
 };
 
 type PromptRow = { repo: string; stepPrompts: StepPrompts };
@@ -31,16 +38,63 @@ const STEP_PROMPTS = new Map(
   (promptRows as PromptRow[]).map((row) => [row.repo.toLowerCase(), row.stepPrompts]),
 );
 
-type SeedInput = Omit<SeedRepo, "heavy" | "needsPaidApi" | "extraSetup"> &
-  Partial<Pick<SeedRepo, "heavy" | "needsPaidApi" | "extraSetup">>;
+type SeedInput = Omit<
+  SeedRepo,
+  | "heavy"
+  | "needsPaidApi"
+  | "extraSetup"
+  | "headlineKo"
+  | "useCaseKo"
+  | "prosKo"
+  | "watchoutKo"
+  | "setupMinutes"
+  | "highlightsKo"
+> &
+  Partial<
+    Pick<
+      SeedRepo,
+      | "heavy"
+      | "needsPaidApi"
+      | "extraSetup"
+      | "headlineKo"
+      | "useCaseKo"
+      | "prosKo"
+      | "watchoutKo"
+      | "setupMinutes"
+      | "highlightsKo"
+    >
+  >;
 
-function seed(input: SeedInput): SeedRepo {
+function defaultSetupMinutes(difficulty: Difficulty, heavy: boolean): number {
+  if (difficulty === "beginner") return heavy ? 20 : 10;
+  if (difficulty === "intermediate") return heavy ? 40 : 25;
+  return heavy ? 60 : 45;
+}
+
+export function seed(input: SeedInput): SeedRepo {
   const stepPrompts = input.stepPrompts ?? STEP_PROMPTS.get(input.fullName.toLowerCase());
+  const heavy = input.heavy ?? false;
+  const headlineKo = input.headlineKo ?? input.summaryKo[0];
+  const useCaseKo = input.useCaseKo ?? input.summaryKo[1];
+  const prosKo = input.prosKo ?? input.summaryKo[1];
+  const watchoutKo = input.watchoutKo ?? input.summaryKo[2];
+  const setupMinutes = input.setupMinutes ?? defaultSetupMinutes(input.difficulty, heavy);
+  const highlightsKo = input.highlightsKo ?? [
+    input.summaryKo[1],
+    `준비 시간 약 ${setupMinutes}분`,
+    input.summaryKo[2],
+  ];
   return {
     heavy: false,
     needsPaidApi: false,
     extraSetup: false,
     ...input,
+    headlineKo,
+    useCaseKo,
+    prosKo,
+    watchoutKo,
+    setupMinutes,
+    highlightsKo,
     ...(stepPrompts ? { stepPrompts } : {}),
   };
 }
@@ -49,11 +103,9 @@ function seed(input: SeedInput): SeedRepo {
  * Public GitHub metadata refreshed on 2026-12-19 where the API allowed.
  * Live search overwrites stars and pushedAt when the same repo is returned,
  * and a server GITHUB_TOKEN refreshes the cards that are actually shown.
- * logseq/logseq, AppFlowy-IO/AppFlowy, ankitects/anki, and toeverything/AFFiNE
- * were left out because the unauthenticated API rate limit ran out before
- * those repos could be checked.
+ * Extra public repos were verified against the GitHub API on 2026-12-19.
  */
-export const SEED_REPOS: SeedRepo[] = [
+const BASE_SEED_REPOS: SeedRepo[] = [
   seed({
     fullName: "jsvine/pdfplumber",
     description: "Plumb a PDF for detailed information about each character, rectangle, and line, and extract text and tables.",
@@ -984,6 +1036,8 @@ export const SEED_REPOS: SeedRepo[] = [
     files: ["README.md"],
   }),
 ];
+
+export const SEED_REPOS: SeedRepo[] = [...BASE_SEED_REPOS, ...EXTRA_SEED_INPUTS.map((input) => seed(input))];
 
 export function seedByName(fullName: string): SeedRepo | undefined {
   const key = fullName.toLowerCase();
