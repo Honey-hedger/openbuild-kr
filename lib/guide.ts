@@ -1,3 +1,5 @@
+import { aiToolTemplate } from "./ai-tool-templates";
+import { fillErrorPrompt, matchErrorPattern } from "./error-patterns";
 import {
   AI_TOOL_LABEL,
   EXPERIENCE_LABEL,
@@ -17,12 +19,12 @@ export type GuideStep = {
   prompt: string;
 };
 
-const PREFACE: Record<AiTool, string> = {
-  cursor: "너는 Cursor 안의 코딩 도우미다. 프로젝트 파일을 직접 만들고 수정한다고 가정하고, 각 파일의 전체 내용과 터미널 명령을 나눠 적어라.",
-  "claude-code": "너는 Claude Code다. 터미널에서 실행할 명령과 생성·수정할 파일 경로를 순서대로 적어라. 확인 질문 대신 합리적인 기본값으로 진행해라.",
-  chatgpt: "너는 ChatGPT다. 코딩이 처음인 사람도 따라 하게 번호를 붙여라. 명령과 코드는 코드 블록으로만 줘라.",
-  claude: "너는 Claude다. 가정은 한 줄로 밝히고, 그 다음 실행 가능한 코드와 명령만 줘라.",
-  grok: "너는 Grok이다. 한국어로 답하고, 복붙할 명령과 코드부터 줘라. 배경 설명은 각 블록 위 한 줄로 줄여라.",
+const TOOL_LINE: Record<AiTool, string> = {
+  cursor: "붙여 넣을 도구: Cursor. 편집기 안에서 파일을 직접 고친다고 가정해라.",
+  "claude-code": "붙여 넣을 도구: Claude Code. 터미널에서 명령과 파일 경로를 순서대로 적어라.",
+  chatgpt: "붙여 넣을 도구: ChatGPT. 번호와 코드 블록으로 적어라.",
+  claude: "붙여 넣을 도구: Claude. 가정은 한 줄, 그 다음 실행 가능한 명령만 적어라.",
+  grok: "붙여 넣을 도구: Grok. 복붙할 명령부터 적어라.",
 };
 
 const EXPERIENCE_LINE: Record<GuideContext["experience"], string> = {
@@ -52,7 +54,7 @@ function constraints(ctx: GuideContext): string {
 
 function header(tool: AiTool, project: ProjectCard, ctx: GuideContext): string {
   return [
-    PREFACE[tool],
+    TOOL_LINE[tool],
     EXPERIENCE_LINE[ctx.experience],
     "없는 설치 플래그, 없는 함수, 없는 모델 이름을 만들어내지 마라. 확실하지 않으면 해당 저장소 README를 기준으로 한다고 밝히고 확인 명령을 줘라.",
     "",
@@ -75,8 +77,16 @@ function stepBody(title: string, lines: string[], commands: string[], note: stri
   return [title, ...lines, "", ...commands, "", note].filter((line) => line !== "").join("\n");
 }
 
+function repoHint(project: ProjectCard, id: GuideStepId): string | null {
+  if (!project.stepPrompts) return null;
+  if (id === "prep") return project.stepPrompts.setup;
+  if (id === "run") return project.stepPrompts.run;
+  return project.stepPrompts.customize;
+}
+
 export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool): GuideStep[] {
   const head = header(tool, project, ctx);
+  const template = aiToolTemplate(tool);
   const library = project.kind === "repo" && (project.form === "library" || project.form === "framework");
   const fresh = project.kind === "scratch";
 
@@ -85,6 +95,10 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
     : library
       ? "저장소 자체를 다시 구현하지 마라. 새 폴더에 라이브러리만 설치하거나, README의 빠른 시작만 따라라."
       : "공식 빠른 시작으로 한 번 실행되는 데까지만 가라. 프로젝트를 새로 짜지 마라.";
+
+  const prepAsk = repoHint(project, "prep");
+  const runAsk = repoHint(project, "run");
+  const tuneAsk = repoHint(project, "tune");
 
   return [
     {
@@ -97,16 +111,20 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
         project.note,
       ),
       prompt: [
+        template.stepPromptPrefixKo.step1,
         head,
         "",
         "지금 할 일: Step 1. 준비물 설치.",
         prepHint,
+        prepAsk ? `이 저장소에 맞춘 요청: ${prepAsk}` : "",
         "1. 준비물이 있는지 확인하는 명령을 윈도우와 맥으로 나눠 줘라.",
         "2. 없으면 공식 설치 문서 링크와 설치 확인 명령을 줘라.",
         "3. 프로젝트 폴더, 가상환경, 패키지 설치 명령을 한 번에 줘라.",
         "이미 알고 있는 설치 힌트:",
         ...project.install.map((line) => `- ${line}`),
-      ].join("\n"),
+      ]
+        .filter((line) => line !== "")
+        .join("\n"),
     },
     {
       id: "run",
@@ -118,18 +136,22 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
         project.note,
       ),
       prompt: [
+        template.stepPromptPrefixKo.step2,
         head,
         "",
         "지금 할 일: Step 2. 뼈대 실행.",
         fresh
           ? "아래 파일만 새로 만들어라. 다른 프레임워크로 바꾸지 마라. 패키지의 현재 README 예시를 기준으로 하고, 없는 API를 만들지 마라."
           : "업스트림 프로젝트를 다시 구현하지 마라. 공식 빠른 시작으로 한 번 실행해라.",
+        runAsk ? `이 저장소에 맞춘 요청: ${runAsk}` : "",
         "1. 파일의 전체 내용을 생략 없이 줘라. 이미 있는 앱이면 실행 명령만 줘라.",
         "2. 성공했을 때 보여야 하는 출력을 한 줄로 적어라.",
         "3. 실패하면 볼 로그를 적어라.",
         "실행 힌트:",
         ...project.run.map((line) => `- ${line}`),
-      ].join("\n"),
+      ]
+        .filter((line) => line !== "")
+        .join("\n"),
     },
     {
       id: "tune",
@@ -140,16 +162,20 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
         "새 유료 서비스는 넣지 않고, 바꾼 뒤 한 번 더 실행합니다.",
       ].join("\n"),
       prompt: [
+        template.stepPromptPrefixKo.step3,
         head,
         "",
         "지금 할 일: Step 3. 내 입맛대로 개조.",
         "최소 변경으로 원래 목표를 반영해라. 새 유료 서비스를 추가하지 마라.",
+        tuneAsk ? `이 저장소에 맞춘 요청: ${tuneAsk}` : "",
         "1. 바꿀 파일 경로",
         "2. 그 파일의 전체 내용",
         "3. 다시 실행할 명령",
         "4. 결과가 목표와 맞는지 보는 체크 두 가지",
         `목표 문장: ${ctx.query}`,
-      ].join("\n"),
+      ]
+        .filter((line) => line !== "")
+        .join("\n"),
     },
   ];
 }
@@ -159,21 +185,37 @@ export function buildErrorPrompt(args: {
   project: ProjectCard;
   context: GuideContext;
   error: string;
+  osLabel?: string;
 }): string {
   const error = args.error.trim().slice(0, 8000);
-  return [
+  const template = aiToolTemplate(args.tool);
+  const pattern = matchErrorPattern(error);
+  const osLabel = args.osLabel?.trim() || "내 컴퓨터";
+  const lines = [
+    template.error119PrefixKo,
     header(args.tool, args.project, args.context),
     "",
-    "아래는 터미널 또는 빌드 로그다. 이 프로젝트 기준으로 고쳐라.",
-    "```",
-    error,
-    "```",
-    "요청:",
-    "1. 원인을 한 문장으로.",
-    "2. 수정할 파일과 그 파일의 전체 코드.",
-    "3. 다시 실행할 명령.",
-    "4. 같은 오류가 반복되면 다음에 붙여 넣을 로그.",
+  ];
+
+  if (pattern) {
+    lines.push(fillErrorPrompt(pattern.aiFixPromptKo, error, osLabel));
+  } else {
+    lines.push(
+      "아래는 터미널 또는 빌드 로그다. 이 프로젝트 기준으로 고쳐라.",
+      "```",
+      error,
+      "```",
+      "요청:",
+      "1. 원인을 한 문장으로.",
+      "2. 수정할 파일과 그 파일의 전체 코드.",
+      "3. 다시 실행할 명령.",
+      "4. 같은 오류가 반복되면 다음에 붙여 넣을 로그.",
+    );
+  }
+
+  lines.push(
     "로그 안의 API 키, 토큰, 비밀번호는 마스킹하고 그 값을 다시 출력하지 마라.",
     `이 프롬프트는 ${AI_TOOL_LABEL[args.tool]}에 붙여 넣으면 된다.`,
-  ].join("\n");
+  );
+  return lines.join("\n");
 }

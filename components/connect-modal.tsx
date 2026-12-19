@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { clearLlm, writeLlm } from "@/lib/storage";
+import { clearAllUserState, readLlm, writeLlm } from "@/lib/storage";
 import { LLM_PROVIDERS, LLM_PROVIDER_LABEL, type LlmProvider } from "@/lib/types";
 
 export function ConnectModal({
@@ -29,6 +29,7 @@ function ConnectDialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [provider, setProvider] = useState<LlmProvider | null>(savedProvider);
   const [apiKey, setApiKey] = useState("");
+  const [remember, setRemember] = useState(() => readLlm()?.persistent === true);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,15 +56,16 @@ function ConnectDialog({
       setMessage("키를 확인해 주세요. 줄바꿈 없이 10자 이상이어야 합니다.");
       return;
     }
-    writeLlm({ provider, apiKey: key });
+    writeLlm({ provider, apiKey: key }, remember);
     onClose();
   }
 
   function clear() {
-    clearLlm();
+    clearAllUserState();
     setApiKey("");
     setProvider(null);
-    setMessage("이 브라우저에 저장된 키를 지웠습니다.");
+    setRemember(false);
+    setMessage("이 브라우저의 키와 기록을 모두 지웠습니다.");
   }
 
   return (
@@ -90,9 +92,9 @@ function ConnectDialog({
           </button>
         </div>
         <p id={descriptionId} className="mt-3 text-sm leading-6 text-muted">
-          키는 이 브라우저의 localStorage에만 저장됩니다. 서버에 기록하지 않고, 저장소를 찾을 때만 요청 헤더로
-          보냅니다. OpenRouter, Groq, Gemini, xAI 중 이미 쓰는 곳의 키를 넣으면 검색어를 다듬는 데 씁니다. 비워
-          두어도 기본 목록으로 동작합니다.
+          키는 기본으로 이 탭의 sessionStorage에만 있습니다. 탭을 닫으면 사라집니다. 서버에 기록하지 않고,
+          저장소를 찾을 때만 요청 헤더로 보냅니다. OpenRouter, Groq, Gemini, xAI 중 이미 쓰는 곳의 키를 넣으면
+          검색어를 다듬는 데 씁니다. 비워 두어도 기본 목록으로 동작합니다.
         </p>
         <fieldset className="mt-4">
           <legend className="text-sm font-medium">제공자</legend>
@@ -133,8 +135,25 @@ function ConnectDialog({
             onChange={(event) => setApiKey(event.target.value)}
           />
         </label>
+        <label className="mt-4 flex items-start gap-3 text-sm">
+          <input
+            data-testid="remember-browser"
+            className="mt-1"
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
+          <span>
+            <span className="font-medium">이 브라우저에 기억</span>
+            <span className="mt-1 block text-muted">
+              켜면 키를 localStorage에 남깁니다. 공용 PC에서는 끄고 쓰세요.
+            </span>
+          </span>
+        </label>
         {savedProvider ? (
-          <p className="mt-3 text-sm text-muted">이 브라우저에 {LLM_PROVIDER_LABEL[savedProvider]} 키가 있습니다.</p>
+          <p className="mt-3 text-sm text-muted">
+            {remember ? "이 브라우저에" : "이 탭에"} {LLM_PROVIDER_LABEL[savedProvider]} 키가 있습니다.
+          </p>
         ) : null}
         {message ? (
           <p className="mt-3 text-sm text-accent" role="status">
@@ -147,14 +166,15 @@ function ConnectDialog({
             className="h-11 w-full shrink-0 rounded-full bg-ink px-4 text-sm text-paper sm:w-auto sm:flex-1"
             onClick={save}
           >
-            이 브라우저에 저장
+            {remember ? "이 브라우저에 저장" : "이 탭에만 저장"}
           </button>
           <button
             type="button"
+            data-testid="wipe-user-data"
             className="h-11 w-full shrink-0 rounded-full border border-line px-4 text-sm sm:w-auto"
             onClick={clear}
           >
-            키 지우기
+            내 키·기록 전부 지우기
           </button>
         </div>
       </div>

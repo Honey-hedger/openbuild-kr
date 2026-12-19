@@ -1,7 +1,16 @@
+import "server-only";
+
 import { classifyQuery, inferCategories, toGithubKeywords } from "./classify";
 import { formatDate, formatStars } from "./format";
-import { hydrateRepos, searchGitHub, type LiveRepo, type SearchOutcome } from "./github";
-import { interpretQuery, resolveLlm, summarizeRepos, type Interpretation, type LlmCred } from "./llm";
+import { hydrateRepos, publicRepoUrl, searchGitHub, type LiveRepo, type SearchOutcome } from "./github";
+import {
+  interpretQuery,
+  resolveLlm,
+  summarizeRepos,
+  type Interpretation,
+  type LlmCred,
+  type LlmResolution,
+} from "./llm";
 import { scoreRepo, type Scoreable } from "./score";
 import { buildScratch } from "./scratch";
 import { SEED_REPOS, seedByName, type SeedRepo } from "./seed-catalog";
@@ -26,14 +35,20 @@ type Candidate = {
 
 export type RecommendDeps = {
   now: Date;
-  search: (keywords: string[]) => Promise<SearchOutcome>;
-  interpret: (cred: LlmCred, query: string) => Promise<Interpretation | null>;
+  search: (keywords: string[], signal?: AbortSignal) => Promise<SearchOutcome>;
+  interpret: (cred: LlmCred, query: string, signal?: AbortSignal) => Promise<Interpretation | null>;
   summarize: (
     cred: LlmCred,
     repos: Array<{ fullName: string; description: string; language: string | null }>,
+    signal?: AbortSignal,
   ) => Promise<Record<string, [string, string, string]> | null>;
-  hydrate: (names: string[]) => Promise<Map<string, { stars: number; pushedAt: string }>>;
-  resolve: (headers: Headers) => LlmCred | null;
+  hydrate: (
+    names: string[],
+    signal?: AbortSignal,
+  ) => Promise<Map<string, { stars: number; pushedAt: string }>>;
+  resolve: (headers: Headers) => LlmResolution | null;
+  signal?: AbortSignal;
+  deadlineAt?: number;
 };
 
 const defaultDeps: RecommendDeps = {
@@ -118,7 +133,7 @@ function seedCandidate(repo: SeedRepo, live?: LiveRepo): Candidate {
       kind: "repo",
       id: repo.fullName,
       title: repo.fullName,
-      url: `https://github.com/${repo.fullName}`,
+      url: publicRepoUrl(repo.fullName),
       summaryKo: repo.summaryKo,
       difficulty: repo.difficulty,
       stars,
@@ -132,6 +147,7 @@ function seedCandidate(repo: SeedRepo, live?: LiveRepo): Candidate {
       run: repo.run,
       note: repo.note,
       files: repo.files,
+      stepPrompts: repo.stepPrompts,
     },
   };
 }
@@ -160,7 +176,7 @@ function liveCandidate(repo: LiveRepo): Candidate {
       kind: "repo",
       id: repo.fullName,
       title: repo.fullName,
-      url: repo.url,
+      url: publicRepoUrl(repo.fullName),
       summaryKo: fallbackSummary(repo),
       difficulty: heuristicDifficulty(repo),
       stars: repo.stars,
@@ -203,8 +219,8 @@ function noticeFor(args: {
   const llmNote =
     args.llm === "failed"
       ? " 연결한 AI로는 검색어를 다듬지 못해 기본 규칙으로 골랐습니다."
-      : args.llm === "user" || args.llm === "env"
-        ? " 연결한 모델로 영어 검색어를 다듬었습니다."
+      : args.llm === "on"
+        ? " AI로 영어 검색어를 다듬었습니다."
         : "";
 
   const scratchNote =
@@ -225,16 +241,18 @@ export async function recommend(
     ...overrides,
     now: overrides.now ?? new Date(),
   };
+  const signal = deps.signal;
+  const deadlineAt = deps.deadlineAt ?? Number.POSITIVE_INFINITY;
   const local = classifyQuery(input.query);
-  const cred = deps.resolve(headers);
+  const resolved = deps.resolve(headers) ?? { kind: "off" as const };
+  const cred = resolved.kind === "ready" ? resolved.cred : null;
   const localKeywords = toGithubKeywords(local.keywords);
 
   const [searchResult, interpretation] = await Promise.all([
-    deps.search(localKeywords),
-    cred ? deps.interpret(cred, input.query) : Promise.resolve(null),
+    deps.search(localKeywords, signal),
+    cred ? deps.interpret(cred, input.query, signal) : Promise.resolve(null),
   ]);
 
-  let llm: LlmStatus = cred ? (interpretation ? cred.via : "failed") : "off";
   let keywords = local.keywords;
   let category = local.category;
   let extraCategories = local.extraCategories;
@@ -256,7 +274,7 @@ export async function recommend(
     interpretedKeywords.join(" ") !== localKeywords.join(" ") &&
     interpretedKeywords.length > 0
   ) {
-    search = await deps.search(interpretedKeywords);
+    search = await deps.search(interpretedKeywords, signal);
   }
 
   const liveByName = new Map<string, LiveRepo>();
@@ -307,9 +325,26 @@ export async function recommend(
   });
   const pool = relevant.length >= 2 ? relevant : ranked;
   const qualified = pool.filter((item) => item.score >= MIN_SCORE);
-  const picked = (qualified.length >= 2 ? qualified : pool).slice(0, 3);
+  const sourcePool = qualified.length >= 2 ? qualified : pool;
+  let picked = sourcePool.slice(0, 3);
+  if (extraCategories.length > 0 && picked.length === 3) {
+    const coversExtra = picked.some((item) =>
+      extraCategories.some((extra) => item.candidate.scoreable.categories.includes(extra)),
+    );
+    if (!coversExtra) {
+      const extraHit = sourcePool.find(
+        (item) =>
+          item.score >= MIN_SCORE &&
+          extraCategories.some((extra) => item.candidate.scoreable.categories.includes(extra)),
+      );
+      if (extraHit && !picked.includes(extraHit)) picked = [...picked.slice(0, 2), extraHit];
+    }
+  }
 
-  const hydration = await deps.hydrate(picked.map((item) => item.candidate.card.id));
+  const hydration = await deps.hydrate(
+    picked.map((item) => item.candidate.card.id),
+    signal,
+  );
   let repos: ProjectCard[] = picked.map((item) => {
     const fresh = hydration.get(item.candidate.card.id);
     return {
@@ -319,7 +354,7 @@ export async function recommend(
     };
   });
 
-  if (cred) {
+  if (cred && deadlineAt - Date.now() > 2_500 && !signal?.aborted) {
     const unknown = repos.filter((repo) => repo.kind === "repo" && !seedByName(repo.id));
     const descriptions = new Map(picked.map((item) => [item.candidate.card.id, item.candidate.scoreable.description]));
     if (unknown.length > 0) {
@@ -330,9 +365,12 @@ export async function recommend(
           description: descriptions.get(repo.id) || repo.title,
           language: repo.language,
         })),
+        signal,
       );
       if (summaries) {
-        repos = repos.map((repo) => (summaries[repo.id] ? { ...repo, summaryKo: summaries[repo.id] } : repo));
+        repos = repos.map((repo) =>
+          summaries[repo.id] ? { ...repo, summaryKo: summaries[repo.id], summaryAi: true } : repo,
+        );
       }
     }
   }
@@ -342,7 +380,8 @@ export async function recommend(
     fromGitHub === 0 ? "seed" : fromGitHub === picked.length ? "github" : "mixed";
   const preferScratch = category === "shopping" || !local.matched || (picked[0]?.score ?? 0) < 80;
 
-  if (!cred) llm = "off";
+  const llm: LlmStatus =
+    resolved.kind === "invalid-user" ? "failed" : cred ? (interpretation ? "on" : "failed") : "off";
 
   return {
     keywords: toGithubKeywords(keywords),

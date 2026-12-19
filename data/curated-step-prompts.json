@@ -1,0 +1,250 @@
+[
+  {
+    "repo": "Stirling-Tools/Stirling-PDF",
+    "stepPrompts": {
+      "setup": "Stirling-PDF를 내 PC(윈도우/맥)에 가장 쉽게 설치하는 방법을 단계별로 알려주고, 실행 명령어를 만들어 줘.",
+      "run": "Stirling-PDF를 로컬에서 실행하고, 자주 쓰는 PDF 합치기·용량 줄이기 기능을 바로 테스트할 수 있게 안내해 줘.",
+      "customize": "Stirling-PDF를 한국어 기본 설정으로 고정하고, 내 용도에 맞게 포트나 기본 옵션을 바꾸는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "ocrmypdf/OCRmyPDF",
+    "stepPrompts": {
+      "setup": "OCRmyPDF와 Tesseract 한국어(kor) 언어팩을 내 PC(윈도우/맥)에 설치하는 방법을 단계별로 알려 줘.",
+      "run": "스캔한 PDF 한 개를 OCRmyPDF로 한국어+영어 인식시켜 검색 가능한 PDF로 바꾸는 명령어를 만들어 주고 결과 확인법도 알려 줘.",
+      "customize": "폴더 안의 스캔 PDF를 한 번에 OCR 처리하는 스크립트를 만들고, 기울기 보정·용량 최적화 옵션을 추가하는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "microsoft/markitdown",
+    "stepPrompts": {
+      "setup": "MarkItDown을 내 PC에 설치하는 방법을 Python 설치부터 단계별로 알려 줘.",
+      "run": "MarkItDown으로 PDF와 PPT 파일을 마크다운으로 변환하는 명령어를 만들어 주고, 결과를 .md 파일로 저장하는 법을 알려 줘.",
+      "customize": "폴더 안의 모든 문서를 한 번에 마크다운으로 변환해서 AI에 넣기 좋게 정리하는 Python 스크립트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "docling-project/docling",
+    "stepPrompts": {
+      "setup": "Docling을 내 PC에 설치하는 방법을 단계별로 알려 주고, 설치가 잘 됐는지 확인하는 명령어도 알려 줘.",
+      "run": "Docling으로 표가 들어 있는 PDF 보고서를 마크다운으로 변환하고, 표가 제대로 추출됐는지 확인하는 Python 코드를 만들어 줘.",
+      "customize": "Docling 결과를 JSON으로 저장하고, 표만 따로 엑셀(CSV)로 뽑아내는 코드로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "opendatalab/MinerU",
+    "stepPrompts": {
+      "setup": "MinerU를 내 PC에 설치하는 방법을 GPU 없는 환경 기준으로 단계별로 알려 줘.",
+      "run": "MinerU로 수식이 포함된 논문 PDF 하나를 마크다운으로 변환하는 명령어를 만들고, 출력 폴더 구조를 설명해 줘.",
+      "customize": "MinerU 변환 결과에서 수식과 표만 모아 공부용 요약 노트를 만드는 후처리 스크립트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "openai/whisper",
+    "stepPrompts": {
+      "setup": "OpenAI Whisper와 ffmpeg를 내 PC(윈도우/맥)에 설치하는 방법을 단계별로 알려 줘.",
+      "run": "Whisper로 한국어 강의 녹음 파일(mp3)을 텍스트와 자막(srt)로 변환하는 명령어를 만들어 주고, 모델 크기별 차이도 알려 줘.",
+      "customize": "Whisper로 받아쓴 강의 텍스트를 자동으로 요약 노트로 정리하는 Python 스크립트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "yt-dlp/yt-dlp",
+    "stepPrompts": {
+      "setup": "yt-dlp와 ffmpeg를 내 PC에 설치하는 가장 쉬운 방법을 단계별로 알려 줘.",
+      "run": "yt-dlp로 유튜브 영상의 한국어 자막만 받거나, 음성만 mp3로 추출하는 명령어를 만들어 줘.",
+      "customize": "yt-dlp로 받은 자막 파일을 깔끔한 텍스트로 정리한 뒤 AI 요약에 바로 넣을 수 있게 만드는 스크립트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "SYSTRAN/faster-whisper",
+    "stepPrompts": {
+      "setup": "faster-whisper를 내 PC에 설치하는 방법을 CPU 기준으로 단계별로 알려 줘.",
+      "run": "faster-whisper로 한국어 음성 파일을 받아쓰고 시간 정보와 함께 출력하는 Python 코드를 만들어 줘.",
+      "customize": "faster-whisper 결과를 자막(srt) 파일로 저장하고, 폴더 안의 모든 녹음 파일을 한 번에 처리하도록 코드를 바꿔 줘."
+    }
+  },
+  {
+    "repo": "m-bain/whisperX",
+    "stepPrompts": {
+      "setup": "WhisperX를 내 PC에 설치하고 화자 구분에 필요한 Hugging Face 토큰을 설정하는 방법을 단계별로 알려 줘.",
+      "run": "WhisperX로 한국어 회의 녹음을 화자별로 나눠 받아쓰는 명령어를 만들어 주고 결과 파일 보는 법을 알려 줘.",
+      "customize": "WhisperX 결과를 '화자: 발언' 형식의 회의록 문서로 정리하고 AI 요약용 프롬프트까지 붙이는 스크립트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "jdepoix/youtube-transcript-api",
+    "stepPrompts": {
+      "setup": "youtube-transcript-api를 설치하고 동작을 확인하는 방법을 Python 초보 기준으로 단계별로 알려 줘.",
+      "run": "유튜브 영상 주소를 넣으면 한국어 자막(없으면 영어 자막)을 텍스트 파일로 저장하는 Python 코드를 만들어 줘.",
+      "customize": "가져온 유튜브 대본을 3줄 요약·핵심 키워드·타임라인으로 정리해 주는 AI 프롬프트와 코드를 함께 만들어 줘."
+    }
+  },
+  {
+    "repo": "ranaroussi/yfinance",
+    "stepPrompts": {
+      "setup": "yfinance와 pandas, matplotlib을 설치하는 방법을 Python 초보 기준으로 알려 줘.",
+      "run": "yfinance로 삼성전자(005930.KS)와 애플(AAPL)의 최근 1년 주가를 가져와 차트로 그리는 코드를 만들어 줘.",
+      "customize": "내 관심 종목 리스트의 수익률을 비교해서 엑셀 파일로 저장하는 코드로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "sharebook-kr/pykrx",
+    "stepPrompts": {
+      "setup": "pykrx를 설치하고 정상 동작을 확인하는 방법을 단계별로 알려 줘.",
+      "run": "pykrx로 코스피 시가총액 상위 10개 종목과 최근 한 달 주가를 가져와 표로 보여 주는 코드를 만들어 줘.",
+      "customize": "pykrx로 PER·PBR 조건에 맞는 종목을 걸러내서 엑셀로 저장하는 간단한 종목 스크리너로 만들어 줘."
+    }
+  },
+  {
+    "repo": "FinanceData/FinanceDataReader",
+    "stepPrompts": {
+      "setup": "FinanceDataReader를 설치하고 동작을 확인하는 방법을 Python 초보 기준으로 알려 줘.",
+      "run": "FinanceDataReader로 코스피 지수, 원/달러 환율, 비트코인 가격을 가져와 한 차트에 비교하는 코드를 만들어 줘.",
+      "customize": "매일 아침 내 관심 종목의 전일 대비 등락률을 정리해서 출력하는 스크립트로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "polakowo/vectorbt",
+    "stepPrompts": {
+      "setup": "vectorbt를 설치하는 방법과 함께 쓰면 좋은 데이터 도구(yfinance 등) 설치법을 단계별로 알려 줘.",
+      "run": "vectorbt로 삼성전자 주가에 이동평균선 골든크로스 전략을 백테스트하고 수익률 차트를 보여 주는 코드를 만들어 줘.",
+      "customize": "이동평균 기간을 여러 값으로 바꿔 가며 가장 좋은 조합을 찾는 코드로 바꾸고 결과 해석법도 알려 줘."
+    }
+  },
+  {
+    "repo": "OpenBB-finance/OpenBB",
+    "stepPrompts": {
+      "setup": "OpenBB Platform을 pip로 설치하고 기본 설정을 마치는 방법을 단계별로 알려 줘.",
+      "run": "OpenBB로 특정 종목의 주가 이력과 기본 재무 정보를 가져와 보여 주는 Python 코드를 만들어 줘.",
+      "customize": "OpenBB에 무료 데이터 제공처 API 키를 연결하고, 관심 종목 리포트를 자동으로 만드는 코드로 확장해 줘."
+    }
+  },
+  {
+    "repo": "scrapy/scrapy",
+    "stepPrompts": {
+      "setup": "Scrapy를 설치하고 새 프로젝트를 만드는 방법을 단계별로 알려 줘.",
+      "run": "Scrapy로 예제 사이트(quotes.toscrape.com)의 글과 작성자를 모아 JSON으로 저장하는 스파이더를 만들어 줘.",
+      "customize": "이 스파이더를 내가 원하는 사이트의 게시판 제목·날짜를 모으도록 바꾸는 법과, 요청 간격을 조절해 예의 있게 크롤링하는 설정을 알려 줘."
+    }
+  },
+  {
+    "repo": "microsoft/playwright-python",
+    "stepPrompts": {
+      "setup": "Playwright for Python과 브라우저를 설치하는 방법을 단계별로 알려 줘.",
+      "run": "Playwright로 웹사이트를 열어 검색어를 입력하고 결과 페이지를 스크린샷으로 저장하는 Python 코드를 만들어 줘.",
+      "customize": "이 코드를 매일 특정 페이지의 내용을 확인해서 바뀐 부분만 텍스트로 저장하는 자동화 스크립트로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "n8n-io/n8n",
+    "stepPrompts": {
+      "setup": "n8n을 내 PC에 Docker(또는 npx)로 설치하고 브라우저로 접속하는 방법을 단계별로 알려 줘.",
+      "run": "n8n에서 매일 아침 RSS 뉴스를 가져와 텔레그램으로 보내는 워크플로우를 만드는 방법을 노드 단위로 안내해 줘.",
+      "customize": "이 워크플로우에 AI 요약 노드를 추가해서 뉴스를 3줄 요약해 보내도록 바꾸는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "dgtlmoon/changedetection.io",
+    "stepPrompts": {
+      "setup": "changedetection.io를 Docker로 내 PC에 설치하고 웹 화면에 접속하는 방법을 단계별로 알려 줘.",
+      "run": "changedetection.io에 학교 공지사항 페이지를 등록하고, 바뀐 내용이 생기면 확인하는 방법을 안내해 줘.",
+      "customize": "changedetection.io 알림을 텔레그램(또는 디스코드)으로 받도록 설정하고, 특정 영역만 감시하도록 필터를 거는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "python-telegram-bot/python-telegram-bot",
+    "stepPrompts": {
+      "setup": "텔레그램 BotFather로 봇 토큰을 발급받고 python-telegram-bot을 설치하는 방법을 단계별로 알려 줘.",
+      "run": "/start와 /hello 명령어에 답하는 가장 간단한 텔레그램 봇 코드를 만들고 실행 방법을 알려 줘.",
+      "customize": "이 봇이 매일 오전 9시에 날씨나 내 관심 종목 정보를 보내도록 예약 기능을 추가해 줘."
+    }
+  },
+  {
+    "repo": "ollama/ollama",
+    "stepPrompts": {
+      "setup": "Ollama를 내 PC(윈도우/맥)에 설치하고, 내 PC 사양에 맞는 한국어 잘하는 모델을 추천해 줘.",
+      "run": "Ollama로 모델을 내려받아 터미널에서 대화해 보고, API로 질문을 보내는 간단한 Python 코드도 만들어 줘.",
+      "customize": "Modelfile로 '친절한 한국어 과외 선생님' 역할의 나만의 모델을 만드는 방법을 알려 줘."
+    }
+  },
+  {
+    "repo": "open-webui/open-webui",
+    "stepPrompts": {
+      "setup": "Open WebUI를 Docker로 설치하고 내 PC의 Ollama와 연결하는 방법을 단계별로 알려 줘.",
+      "run": "Open WebUI에 접속해서 계정을 만들고, 모델을 선택해 대화하고 PDF를 올려 질문하는 방법을 안내해 줘.",
+      "customize": "Open WebUI에서 한국어 기본 시스템 프롬프트를 설정하고, 자주 쓰는 프롬프트를 저장해 두는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "stepPrompts": {
+      "setup": "llama.cpp를 내 PC에 설치하는 방법을 미리 빌드된 파일 기준으로 단계별로 알려 주고, GGUF 모델 받는 법도 알려 줘.",
+      "run": "llama.cpp의 llama-server로 GGUF 모델을 띄우고 브라우저와 API로 질문해 보는 방법을 안내해 줘.",
+      "customize": "내 PC 사양(RAM·GPU)에 맞게 양자화 모델과 스레드·컨텍스트 길이 옵션을 고르는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "langgenius/dify",
+    "stepPrompts": {
+      "setup": "Dify를 Docker Compose로 내 PC에 설치하고 첫 관리자 계정을 만드는 방법을 단계별로 알려 줘.",
+      "run": "Dify에서 내 PDF 문서를 지식베이스로 올리고, 그 내용에 답하는 챗봇을 만드는 방법을 안내해 줘.",
+      "customize": "이 챗봇에 Ollama 로컬 모델을 연결하고, 웹사이트에 붙일 수 있게 공유 링크나 임베드 코드를 만드는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "crewAIInc/crewAI",
+    "stepPrompts": {
+      "setup": "CrewAI를 설치하고 API 키(또는 Ollama)를 연결해 새 프로젝트를 만드는 방법을 단계별로 알려 줘.",
+      "run": "CrewAI로 '조사 에이전트'와 '작성 에이전트'가 협력해 특정 주제의 한국어 리포트를 만드는 예제를 만들어 줘.",
+      "customize": "이 예제를 내 과제나 업무 주제에 맞게 에이전트 역할과 작업 순서를 바꾸고, 결과를 마크다운 파일로 저장하게 해 줘."
+    }
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "stepPrompts": {
+      "setup": "Excalidraw를 내 PC에 Docker(또는 Node.js)로 설치해서 직접 띄우는 방법을 단계별로 알려 줘.",
+      "run": "Excalidraw로 팀 프로젝트 구조도를 그리고, 친구와 실시간 협업하거나 PNG로 내보내는 방법을 안내해 줘.",
+      "customize": "Excalidraw를 내 React 웹사이트에 컴포넌트로 넣어서 메모 보드처럼 쓰는 방법을 알려 줘."
+    }
+  },
+  {
+    "repo": "logseq/logseq",
+    "stepPrompts": {
+      "setup": "Logseq를 내 PC에 설치하고 노트 저장 폴더를 정하는 방법을 단계별로 알려 줘.",
+      "run": "Logseq에서 오늘 일지에 강의 메모와 할 일을 적고, 페이지 링크와 태그로 연결하는 기본 사용법을 알려 줘.",
+      "customize": "대학생 학기 관리용 Logseq 템플릿(과목별 페이지, 과제 마감 쿼리)을 만들어 줘."
+    }
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "stepPrompts": {
+      "setup": "AppFlowy를 내 PC에 설치하고 첫 워크스페이스를 만드는 방법을 단계별로 알려 줘.",
+      "run": "AppFlowy에서 과제 마감일·상태를 관리하는 데이터베이스와 칸반 보드를 만드는 방법을 안내해 줘.",
+      "customize": "대학생 한 학기 관리용 AppFlowy 페이지 구조(과목·과제·시험·팀플)를 설계해 주고 만드는 순서를 알려 줘."
+    }
+  },
+  {
+    "repo": "ankitects/anki",
+    "stepPrompts": {
+      "setup": "Anki를 내 PC에 설치하고 스마트폰과 동기화하는 방법을 단계별로 알려 줘.",
+      "run": "Anki에서 새 덱을 만들고 영단어 카드를 추가해 첫 복습을 해 보는 방법을 안내해 줘.",
+      "customize": "내 강의 노트 내용을 Anki에 한 번에 불러올 수 있는 CSV 카드 파일로 만들어 주는 AI 프롬프트와 가져오기 방법을 알려 줘."
+    }
+  },
+  {
+    "repo": "toeverything/AFFiNE",
+    "stepPrompts": {
+      "setup": "AFFiNE 데스크톱 앱을 설치하거나 Docker로 직접 띄우는 방법을 단계별로 알려 줘.",
+      "run": "AFFiNE에서 문서를 작성한 뒤 화이트보드 모드로 바꿔 팀플 기획안을 시각적으로 정리하는 방법을 안내해 줘.",
+      "customize": "AFFiNE으로 졸업 프로젝트·공모전 준비용 작업 공간 템플릿(일정·자료·아이디어 보드)을 설계해 줘."
+    }
+  },
+  {
+    "repo": "openbq-org/OpenBB",
+    "stepPrompts": {
+      "setup": "OpenBB Platform을 pip로 설치하고 기본 설정을 마치는 방법을 단계별로 알려 줘.",
+      "run": "OpenBB로 특정 종목의 주가 이력과 기본 재무 정보를 가져와 보여 주는 Python 코드를 만들어 줘.",
+      "customize": "OpenBB에 무료 데이터 제공처 API 키를 연결하고, 관심 종목 리포트를 자동으로 만드는 코드로 확장해 줘."
+    }
+  }
+]

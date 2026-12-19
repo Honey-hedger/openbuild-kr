@@ -1,3 +1,8 @@
+import {
+  dictionaryCategory,
+  dictionaryKeywords,
+  matchKeywordDictionary,
+} from "./keyword-dictionary";
 import type { Category, Classified } from "./types";
 
 type Detector = {
@@ -114,15 +119,21 @@ export function classifyQuery(query: string): Classified {
   if (/표/.test(query)) tags.push("table");
   if (/쇼핑|단위|최저가|가격/.test(query)) tags.push("price");
 
-  const keywords = unique([
+  const detected = unique([
     ...hits.flatMap((detector) => detector.keywords),
     ...TOKEN_RULES.flatMap(([pattern, words]) => (pattern.test(query) ? words : [])),
+  ]);
+  const dictionary = matchKeywordDictionary(query);
+  const keywords = unique([
+    ...detected,
+    ...(dictionary ? dictionaryKeywords(dictionary) : []),
   ]).slice(0, 6);
 
   if (hits.length === 0) {
+    const mapped = dictionary ? dictionaryCategory(dictionary.category, query) : null;
     return {
-      matched: false,
-      category: "productivity",
+      matched: mapped !== null,
+      category: mapped ?? "productivity",
       extraCategories: [],
       keywords: keywords.length > 0 ? keywords : ["automation"],
       tags: unique(tags),

@@ -1,3 +1,7 @@
+import "server-only";
+
+import { readJsonLimited } from "./read-limited";
+
 export type LiveRepo = {
   fullName: string;
   description: string;
@@ -15,10 +19,31 @@ export type SearchOutcome =
   | { ok: true; repos: LiveRepo[] }
   | { ok: false; reason: "rate" | "auth" | "error" };
 
-const SAFE_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
 const cache = new Map<string, { at: number; value: SearchOutcome }>();
 const POSITIVE_TTL = 10 * 60 * 1000;
 const NEGATIVE_TTL = 60 * 1000;
+
+export function isSafeRepoName(name: string): boolean {
+  if (!SAFE_NAME.test(name)) return false;
+  return name.split("/").every((part) => part !== "." && part !== ".." && !part.includes(".."));
+}
+
+export function publicRepoUrl(fullName: string): string | null {
+  if (!isSafeRepoName(fullName)) return null;
+  return `https://github.com/${fullName}`;
+}
+
+export function buildSearchQueries(keywords: string[]): string[] {
+  const terms = keywords.filter(Boolean);
+  if (terms.length === 0) return [];
+  const since = "2025-12-01";
+  return [
+    `${terms.join(" ")} in:name,description,readme stars:>=200 archived:false fork:false is:public pushed:>=${since}`,
+    `${terms.slice(0, 2).join(" ")} in:name,description,readme stars:>=200 archived:false fork:false is:public`,
+    `${terms[0]} stars:>=200 archived:false fork:false is:public`,
+  ];
+}
 
 function githubToken(): string | null {
   const token = process.env.GITHUB_TOKEN?.trim();
@@ -55,10 +80,18 @@ function writeCache(key: string, value: SearchOutcome) {
   cache.set(key, { at: Date.now(), value });
 }
 
-function asLiveRepo(value: unknown): LiveRepo | null {
+function combineSignals(parent: AbortSignal | undefined, ms: number): AbortSignal {
+  const timeout = AbortSignal.timeout(ms);
+  if (!parent) return timeout;
+  return AbortSignal.any([parent, timeout]);
+}
+
+export function parseLiveRepo(value: unknown): LiveRepo | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
-  if (typeof item.full_name !== "string" || !SAFE_NAME.test(item.full_name)) return null;
+  if (typeof item.full_name !== "string" || !isSafeRepoName(item.full_name)) return null;
+  const url = publicRepoUrl(item.full_name);
+  if (!url) return null;
   const license = item.license && typeof item.license === "object"
     ? (item.license as { spdx_id?: unknown }).spdx_id
     : null;
@@ -75,11 +108,11 @@ function asLiveRepo(value: unknown): LiveRepo | null {
     topics,
     archived: item.archived === true,
     fork: item.fork === true,
-    url: typeof item.html_url === "string" ? item.html_url : `https://github.com/${item.full_name}`,
+    url,
   };
 }
 
-async function searchOnce(query: string, token: string | null): Promise<SearchOutcome> {
+async function searchOnce(query: string, token: string | null, signal?: AbortSignal): Promise<SearchOutcome> {
   const cached = readCache(query);
   if (cached) return cached;
 
@@ -94,7 +127,7 @@ async function searchOnce(query: string, token: string | null): Promise<SearchOu
     const response = await fetch(`https://api.github.com/search/repositories?${params.toString()}`, {
       headers: githubHeaders(token),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: combineSignals(signal, 8000),
     });
 
     if (response.status === 401) {
@@ -113,10 +146,10 @@ async function searchOnce(query: string, token: string | null): Promise<SearchOu
       return outcome;
     }
 
-    const payload = (await response.json()) as { items?: unknown };
+    const payload = (await readJsonLimited(response)) as { items?: unknown };
     const repos = Array.isArray(payload.items)
       ? payload.items
-          .map(asLiveRepo)
+          .map(parseLiveRepo)
           .filter((repo): repo is LiveRepo => repo !== null && !repo.archived && !repo.fork)
       : [];
     const outcome: SearchOutcome = { ok: true, repos };
@@ -128,21 +161,15 @@ async function searchOnce(query: string, token: string | null): Promise<SearchOu
   }
 }
 
-export async function searchGitHub(keywords: string[]): Promise<SearchOutcome> {
+export async function searchGitHub(keywords: string[], signal?: AbortSignal): Promise<SearchOutcome> {
   const token = githubToken();
-  const terms = keywords.filter(Boolean);
-  if (terms.length === 0) return { ok: true, repos: [] };
-
-  const since = "2025-12-01";
-  const attempts = [
-    `${terms.join(" ")} in:name,description,readme stars:>=200 archived:false fork:false pushed:>=${since}`,
-    `${terms.slice(0, 2).join(" ")} in:name,description,readme stars:>=200 archived:false fork:false`,
-    `${terms[0]} stars:>=200 archived:false fork:false`,
-  ];
+  const attempts = buildSearchQueries(keywords);
+  if (attempts.length === 0) return { ok: true, repos: [] };
 
   let lastEmpty: SearchOutcome = { ok: true, repos: [] };
   for (const attempt of attempts) {
-    const outcome = await searchOnce(attempt, token);
+    if (signal?.aborted) return { ok: false, reason: "error" };
+    const outcome = await searchOnce(attempt, token, signal);
     if (!outcome.ok) return outcome;
     if (outcome.repos.length > 0) return outcome;
     lastEmpty = outcome;
@@ -152,6 +179,7 @@ export async function searchGitHub(keywords: string[]): Promise<SearchOutcome> {
 
 export async function hydrateRepos(
   names: string[],
+  signal?: AbortSignal,
 ): Promise<Map<string, { stars: number; pushedAt: string }>> {
   const token = githubToken();
   const fresh = new Map<string, { stars: number; pushedAt: string }>();
@@ -159,15 +187,15 @@ export async function hydrateRepos(
 
   await Promise.all(
     names.map(async (name) => {
-      if (!SAFE_NAME.test(name)) return;
+      if (!isSafeRepoName(name) || signal?.aborted) return;
       try {
         const response = await fetch(`https://api.github.com/repos/${name}`, {
           headers: githubHeaders(token),
           cache: "no-store",
-          signal: AbortSignal.timeout(8000),
+          signal: combineSignals(signal, 8000),
         });
         if (!response.ok) return;
-        const data = (await response.json()) as { stargazers_count?: unknown; pushed_at?: unknown };
+        const data = (await readJsonLimited(response)) as { stargazers_count?: unknown; pushed_at?: unknown };
         if (typeof data.stargazers_count !== "number" || typeof data.pushed_at !== "string") return;
         fresh.set(name, { stars: data.stargazers_count, pushedAt: data.pushed_at.slice(0, 10) });
       } catch (error) {
