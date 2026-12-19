@@ -75,3 +75,10 @@ export function createRateLimiter(options: LimiterOptions = {}) {
 /** Shared by /api/recommend and /api/repo-detail. */
 export const apiRateLimit = createRateLimiter();
 export const recommendRateLimit = apiRateLimit;
+
+/** Anonymous count events (view, bookmark, guide). Separate so they never eat the recommend budget. */
+export const statsWriteRateLimit = createRateLimiter({ ipLimit: 30, globalLimit: 600 });
+/** Reading public counts. */
+export const statsReadRateLimit = createRateLimiter({ ipLimit: 60, globalLimit: 1_200 });
+/** Repository suggestions: strict, 3 per visitor and 30 overall every 10 minutes. */
+export const submissionRateLimit = createRateLimiter({ ipLimit: 3, globalLimit: 30, windowMs: 10 * 60_000 });

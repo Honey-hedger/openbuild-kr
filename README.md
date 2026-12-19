@@ -45,6 +45,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | Name | Role |
 | --- | --- |
 | `GITHUB_TOKEN` | Optional. Public read is enough. Sent only to `api.github.com` as `Authorization: Bearer`. On 401 (or a non-rate-limit 403) the token is benched for 10 minutes and the request is retried once without it; after that the local catalog is used. The value is never logged or returned. |
+| `SUPABASE_URL` | Optional, server-only. Supabase project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional, server-only. Never expose as `NEXT_PUBLIC_*`. Without both values the app uses the memory cache only. |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Origin for canonical links, OG tags, `sitemap.xml`, `robots.txt`. Default `https://openbuild-kr.vercel.app`. |
 | `ALLOW_SERVER_LLM_FALLBACK` | Must be exactly `true` before any server model key is used. |
 | `GROQ_API_KEY` | Optional server key for Groq. Ignored unless the fallback flag is `true`. |
@@ -64,11 +66,35 @@ Browser keys for OpenRouter, Groq, Gemini, and xAI are optional and equal. They 
 
 ## 캐시 / Cache
 
-`lib/cache.ts` defines a small async `CacheStore` (`get`/`set`/`delete`). Today it is an in-memory TTL + LRU cache per server instance (GitHub search 10 min, failures 60 s, repo detail 5 min). Only public GitHub data goes in. A Supabase or Redis store can implement the same interface later.
+`lib/cache.ts` defines a small async `CacheStore` (`get`/`set`/`delete`). Without Supabase it is an in-memory TTL + LRU cache per server instance (GitHub search 10 min, failures 60 s, repo detail 5 min). With Supabase configured, `createSupabaseCache()` adds `public.api_cache` as a shared second level; any database error or timeout falls back to memory. Only public GitHub data goes in.
 
 ## 공유와 검색 / Sharing and search
 
 `app/opengraph-image.tsx` and `app/twitter-image.tsx` render a 1200×630 card at build time with a Noto Sans KR glyph subset (`assets/fonts/`). `app/sitemap.ts` lists `/`, `/store`, `/error-119` and the 60 catalog repos; `app/robots.ts` keeps `/api/` and `/explore` out of the index. Each page sets Korean title, description, canonical and share tags through `lib/page-meta.ts`.
+
+## 데이터베이스 (선택) / Database (optional)
+
+Phase 2 adds an optional Supabase Postgres layer. Without `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` the app runs exactly as before (memory cache + static catalog).
+
+| Table | What | Access |
+| --- | --- | --- |
+| `api_cache` | Shared TTL cache of public GitHub data (L2 behind the memory cache) | RLS on, service role only |
+| `repo_stats` | Anonymous view / bookmark / guide counts per repo, via `increment_repo_stat()` | RLS on, service role only |
+| `repo_submissions` | Visitor repo suggestions, saved as `pending` for review | RLS on, service role only |
+
+No visitor keys, LLM output, headers, tokens, emails or IPs are stored. See [SECURITY.md](SECURITY.md).
+
+적용 방법:
+
+1. Supabase 프로젝트의 SQL Editor에 `supabase/migrations/0001_init.sql`을 붙여 넣고 실행합니다. Supabase CLI를 쓰면 `supabase db push`로도 됩니다. 여러 번 실행해도 안전합니다.
+2. 배포 환경(예: Vercel)의 서버 환경 변수에 `SUPABASE_URL`과 `SUPABASE_SERVICE_ROLE_KEY`를 넣습니다. `NEXT_PUBLIC_` 이름으로 넣지 마세요.
+3. 다시 배포하면 저장소 상세 메타 줄에 익명 집계(`조회 · 저장 · 가이드`)가 0보다 클 때만 작게 나타납니다. 제보는 `POST /api/submissions`로 받고, 검토는 Supabase 표에서 `status`를 바꿉니다.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/stats?repo=owner/name`, `GET /api/stats?top=10` | Anonymous counts. `{ enabled: false }` without a database. |
+| `POST /api/stats` `{ fullName, event }` | `event` is `view`, `bookmark` or `guide`. `{ ok: true, persisted: false }` without a database. |
+| `POST /api/submissions` `{ repoUrl, reason }` | Public GitHub repo URL + 5–300 char reason. 503 without a database. |
 
 ## 추천이 고르는 법 / How a pick is made
 
