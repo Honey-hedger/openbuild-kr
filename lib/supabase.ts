@@ -65,7 +65,7 @@ export function resetSupabaseAdmin(): void {
 /** Log a database failure without leaking keys, rows, or visitor input. */
 export function logDbError(where: string, error: unknown): void {
   const code =
-    error && typeof error === "object" && "code" in error && typeof error.code === "string"
+    error && typeof error === "object" && "code" in error && typeof error.code === "string" && error.code
       ? error.code.slice(0, 16)
       : error instanceof Error
         ? error.name

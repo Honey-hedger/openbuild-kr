@@ -443,9 +443,9 @@ test("service key stays server-only and is never exposed under a public name", (
   for (const file of ["lib/cache.ts", "lib/repo-stats.ts"]) {
     assert.ok(readFileSync(join(ROOT, file), "utf8").startsWith('import "server-only";'), file);
   }
-  const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "lib")), ...walk(join(ROOT, "components")), join(ROOT, ".env.example")];
+  const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "lib")), ...walk(join(ROOT, "components")), ...walk(join(ROOT, "scripts")), join(ROOT, ".env.example")];
   for (const file of files) {
-    if (file.endsWith("db.test.ts")) continue;
+    if (file.endsWith(".test.ts")) continue;
     const text = readFileSync(file, "utf8");
     assert.doesNotMatch(text, /NEXT_PUBLIC_SUPABASE/, file);
     if (/\/(components|app)\//.test(file) && !file.includes("/app/api/")) {

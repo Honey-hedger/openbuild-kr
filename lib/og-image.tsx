@@ -11,7 +11,7 @@ const regular = readFile(join(process.cwd(), "assets/fonts/NotoSansKR-og-400.ttf
 const bold = readFile(join(process.cwd(), "assets/fonts/NotoSansKR-og-700.ttf"));
 
 const LABELS = [
-  { text: "검증된 오픈소스 60개", color: "#57c1ff" },
+  { text: "검증된 오픈소스 100개", color: "#57c1ff" },
   { text: "새로 만들기 가이드", color: "#59d499" },
   { text: "에러 119", color: "#ff6161" },
 ];

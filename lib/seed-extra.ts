@@ -1,4 +1,4 @@
-import type { Category, Difficulty, RepoForm } from "./types";
+import type { Category, Difficulty, GalleryCategory, RepoForm } from "./types";
 
 export type ExtraSeedInput = {
   fullName: string;
@@ -10,6 +10,7 @@ export type ExtraSeedInput = {
   language: string;
   difficulty: Difficulty;
   categories: Category[];
+  shelf?: GalleryCategory;
   tags: string[];
   prerequisites: string[];
   form: RepoForm;
