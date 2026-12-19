@@ -8,9 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check": "tsx --conditions=react-server --test lib/logic.test.ts"
+    "check": "tsx --conditions=react-server --test lib/logic.test.ts lib/db.test.ts lib/catalog.test.ts",
+    "db:seed-sql": "tsx --conditions=react-server scripts/gen-seed-sql.ts",
+    "db:seed": "tsx --conditions=react-server scripts/seed-db.ts",
+    "db:sync": "tsx --conditions=react-server scripts/sync-github-stars.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "lucide-react": "1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",

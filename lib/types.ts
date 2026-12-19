@@ -85,6 +85,8 @@ export type ProjectCard = {
   setupMinutes?: number;
   highlightsKo?: string[];
   categories?: Category[];
+  /** Store shelf when it differs from the one derived from categories. */
+  shelf?: GalleryCategory;
 };
 
 export type RecommendResponse = {
@@ -177,6 +179,8 @@ export const GALLERY_CATEGORIES = [
   { id: "automation", label: "자동화·봇" },
   { id: "agent", label: "AI 에이전트" },
   { id: "productivity", label: "생산성·노트" },
+  { id: "site", label: "웹·블로그" },
+  { id: "selfhost", label: "셀프호스팅" },
 ] as const;
 
 export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number]["id"];

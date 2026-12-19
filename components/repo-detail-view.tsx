@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { CopyButton } from "@/components/copy-button";
+import { RepoInterest } from "@/components/repo-interest";
 import { OriginCrumb, StartGuideLink } from "@/components/goal-links";
 import { formatDate, formatStars } from "@/lib/format";
 import { llmRequestHeaders } from "@/lib/llm-headers";
@@ -113,6 +114,7 @@ export function RepoDetailView({
               {stars !== null ? <span className="tabular-nums">★ {formatStars(stars)}</span> : null}
               {license ? <span>{license}</span> : null}
               {branch ? <span>기본 브랜치 {branch}</span> : null}
+              <RepoInterest fullName={fullName} />
             </div>
           </div>
         </div>

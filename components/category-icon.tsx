@@ -2,9 +2,11 @@ import {
   Bot,
   Clapperboard,
   FileText,
+  Globe,
   LayoutGrid,
   LineChart,
   NotebookPen,
+  Server,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +21,8 @@ const CATEGORY_ICON: Record<GalleryCategory, LucideIcon> = {
   automation: Bot,
   agent: Workflow,
   productivity: NotebookPen,
+  site: Globe,
+  selfhost: Server,
 };
 
 const CATEGORY_TONE: Record<GalleryCategory, string> = {
@@ -29,9 +33,12 @@ const CATEGORY_TONE: Record<GalleryCategory, string> = {
   automation: "bg-[rgba(255,197,51,0.14)] text-[#ffc533]",
   agent: "bg-[rgba(87,193,255,0.14)] text-[#57c1ff]",
   productivity: "bg-[rgba(255,255,255,0.08)] text-[#d3d3d4]",
+  site: "bg-[rgba(89,212,153,0.14)] text-[#59d499]",
+  selfhost: "bg-[rgba(255,197,51,0.14)] text-[#ffc533]",
 };
 
 export function categoryOfCard(card: ProjectCard): GalleryCategory {
+  if (card.shelf) return card.shelf;
   if (card.categories && card.categories.length > 0) return galleryCategoryOf(card.categories);
   return "all";
 }

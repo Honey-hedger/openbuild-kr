@@ -12,7 +12,8 @@ import type {
   Where,
 } from "./types";
 
-export function galleryCategoryOf(categories: readonly string[]): GalleryCategory {
+export function galleryCategoryOf(categories: readonly string[], shelf?: GalleryCategory): GalleryCategory {
+  if (shelf && shelf !== "all") return shelf;
   if (categories.includes("pdf")) return "pdf";
   if (categories.includes("youtube") || categories.includes("audio")) return "media";
   if (categories.includes("finance")) return "finance";
@@ -50,6 +51,7 @@ export function seedToCard(repo: SeedRepo): ProjectCard {
     setupMinutes: repo.setupMinutes,
     highlightsKo: repo.highlightsKo,
     categories: repo.categories,
+    ...(repo.shelf ? { shelf: repo.shelf } : {}),
   };
 }
 
@@ -57,7 +59,7 @@ export const GALLERY_CARDS: ProjectCard[] = SEED_REPOS.map(seedToCard);
 
 function matchesCategory(card: ProjectCard, category: GalleryCategory): boolean {
   if (category === "all") return true;
-  return galleryCategoryOf(card.categories ?? []) === category;
+  return galleryCategoryOf(card.categories ?? [], card.shelf) === category;
 }
 
 function matchesDifficulty(card: ProjectCard, difficulty: GalleryDifficulty): boolean {

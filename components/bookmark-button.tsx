@@ -2,6 +2,7 @@
 
 import { Bookmark } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { trackRepoEvent } from "@/lib/stats-client";
 import { getBookmarksServerSnapshot, getBookmarksSnapshot, subscribeBookmarks, toggleBookmark } from "@/lib/storage";
 
 export function useBookmarks(): readonly string[] {
@@ -31,7 +32,9 @@ export function BookmarkButton({
       className={`bookmark-btn inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
         bordered ? "border border-line" : ""
       } ${saved ? "text-ink" : "text-ash"} ${className}`}
-      onClick={() => toggleBookmark(fullName)}
+      onClick={() => {
+        if (toggleBookmark(fullName)) trackRepoEvent(fullName, "bookmark");
+      }}
     >
       <Bookmark className="h-[18px] w-[18px]" fill={saved ? "currentColor" : "none"} aria-hidden="true" />
     </button>

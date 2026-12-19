@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TrackGuideStart } from "@/components/repo-interest";
 import { StartWizard } from "@/components/start-wizard";
 import { pageMetadata } from "@/lib/page-meta";
 import { catalogCard, parseRepoRoute, repoHref } from "@/lib/repo-route";
@@ -33,8 +34,11 @@ export default async function RepoStartPage({ params }: { params: Promise<RepoPa
   const fullName = parseRepoRoute(owner, name);
   if (!fullName) notFound();
   return (
-    <Suspense fallback={<main className="mx-auto min-h-[60svh] max-w-3xl px-4 py-8" aria-busy="true" />}>
-      <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />
-    </Suspense>
+    <>
+      <TrackGuideStart fullName={fullName} />
+      <Suspense fallback={<main className="mx-auto min-h-[60svh] max-w-3xl px-4 py-8" aria-busy="true" />}>
+        <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />
+      </Suspense>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import promptRows from "../data/curated-step-prompts.json";
 import { EXTRA_SEED_INPUTS } from "./seed-extra";
-import type { Category, Difficulty, RepoForm, StepPrompts } from "./types";
+import { MORE_SEED_INPUTS } from "./seed-more";
+import type { Category, Difficulty, GalleryCategory, RepoForm, StepPrompts } from "./types";
 
 export type SeedRepo = {
   fullName: string;
@@ -12,6 +13,8 @@ export type SeedRepo = {
   language: string;
   difficulty: Difficulty;
   categories: Category[];
+  /** Store shelf override, e.g. "site" for blog builders. Recommendation still uses categories. */
+  shelf?: GalleryCategory;
   tags: string[];
   prerequisites: string[];
   form: RepoForm;
@@ -1037,7 +1040,11 @@ const BASE_SEED_REPOS: SeedRepo[] = [
   }),
 ];
 
-export const SEED_REPOS: SeedRepo[] = [...BASE_SEED_REPOS, ...EXTRA_SEED_INPUTS.map((input) => seed(input))];
+export const SEED_REPOS: SeedRepo[] = [
+  ...BASE_SEED_REPOS,
+  ...EXTRA_SEED_INPUTS.map((input) => seed(input)),
+  ...MORE_SEED_INPUTS.map((input) => seed(input)),
+];
 
 export function seedByName(fullName: string): SeedRepo | undefined {
   const key = fullName.toLowerCase();

@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<RepoParams>
     title: `${repoName} (${fullName}) 한국어 소개와 시작 가이드`,
     description: description.slice(0, 160),
     path: repoHref(fullName) ?? "/store",
-    // Only the 60 reviewed repos are indexed. Other public names reach this page from live search.
+    // Only the 100 reviewed repos are indexed. Other public names reach this page from live search.
     index: Boolean(card),
   });
 }
