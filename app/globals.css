@@ -50,19 +50,26 @@
   --color-accent-green: var(--accent-green);
   --color-accent-yellow: var(--accent-yellow);
   --color-accent-neutral: var(--accent-neutral);
-  --font-sans: var(--font-noto), "Noto Sans KR", sans-serif;
+  --font-sans: var(--font-noto), "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-noto), "Noto Sans KR", sans-serif;
+  font-family: var(--font-sans);
   word-break: keep-all;
   line-break: strict;
   overflow-wrap: break-word;
@@ -72,9 +79,45 @@ body {
   background: rgba(255, 255, 255, 0.16);
 }
 
+@layer base {
+  button,
+  a,
+  summary,
+  label:has(> input[type="radio"]),
+  [role="tab"],
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  summary,
+  [role="tab"],
+  [role="button"] {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--line-strong);
+    outline-offset: 2px;
+  }
+}
+
 .tab-scroll {
   scrollbar-width: none;
   touch-action: pan-x;
+  overscroll-behavior-x: contain;
 }
 
 .tab-scroll::-webkit-scrollbar {
@@ -88,6 +131,28 @@ body {
 
 .store-card {
   transition: border-color 120ms ease;
+}
+
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -113,27 +178,14 @@ body {
   background: var(--cta-hover);
 }
 
-button,
-a,
-[role="button"] {
-  touch-action: manipulation;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .anim-backdrop {
+    animation: backdrop-in 160ms ease-out;
+  }
 
-button,
-[role="button"] {
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-input,
-textarea,
-select {
-  font-size: 16px;
-}
-
-:focus-visible {
-  outline: 2px solid var(--line-strong);
-  outline-offset: 2px;
+  .anim-sheet {
+    animation: sheet-in 180ms ease-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

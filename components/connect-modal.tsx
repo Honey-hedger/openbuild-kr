@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { useModal } from "@/components/use-modal";
 import { clearAllUserState, readLlm, writeLlm } from "@/lib/storage";
 import { LLM_PROVIDERS, LLM_PROVIDER_LABEL, type LlmProvider } from "@/lib/types";
 
@@ -27,33 +28,21 @@ function ConnectDialog({
   const titleId = useId();
   const descriptionId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [provider, setProvider] = useState<LlmProvider | null>(savedProvider);
   const [apiKey, setApiKey] = useState("");
   const [remember, setRemember] = useState(() => readLlm()?.persistent === true);
-  const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  const [message, setMessage] = useState<{ tone: "error" | "done"; text: string } | null>(null);
+  useModal(panelRef, closeRef, onClose);
 
   function save() {
     if (!provider) {
-      setMessage("쓸 제공자를 고르세요.");
+      setMessage({ tone: "error", text: "쓸 제공자를 고르세요." });
       return;
     }
     const key = apiKey.trim();
     if (key.length < 10 || /[\r\n]/.test(key)) {
-      setMessage("키를 확인해 주세요. 줄바꿈 없이 10자 이상이어야 합니다.");
+      setMessage({ tone: "error", text: "키를 확인해 주세요. 줄바꿈 없이 10자 이상이어야 합니다." });
       return;
     }
     writeLlm({ provider, apiKey: key }, remember);
@@ -65,22 +54,28 @@ function ConnectDialog({
     setApiKey("");
     setProvider(null);
     setRemember(false);
-    setMessage("이 브라우저의 키와 기록을 모두 지웠습니다.");
+    setMessage({ tone: "done", text: "이 브라우저의 키와 기록을 모두 지웠습니다." });
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center" role="presentation">
-      <button className="absolute inset-0 bg-black/60" type="button" aria-label="닫기" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="presentation">
+      <button
+        className="anim-backdrop absolute inset-0 cursor-default bg-black/60"
+        type="button"
+        aria-label="닫기"
+        tabIndex={-1}
+        onClick={onClose}
+      />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-[10px] border border-line bg-card p-5"
-        style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
+        className="anim-sheet safe-bottom relative z-10 max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[10px] border border-line bg-card px-5 pt-3 sm:rounded-[10px] sm:p-5"
       >
-        <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
+        <div className="flex items-center justify-between gap-4">
+          <h2 id={titleId} className="text-xl leading-7 font-semibold tracking-tight">
             내 AI 연결
           </h2>
           <button
@@ -92,7 +87,7 @@ function ConnectDialog({
             닫기
           </button>
         </div>
-        <p id={descriptionId} className="mt-3 text-sm leading-6 text-muted">
+        <p id={descriptionId} className="mt-2 text-sm leading-6 text-muted">
           키는 기본으로 이 탭의 sessionStorage에만 있습니다. 탭을 닫으면 사라집니다. 서버에 기록하지 않고,
           저장소를 찾을 때만 요청 헤더로 보냅니다. OpenRouter, Groq, Gemini, xAI 중 이미 쓰는 곳의 키를 넣으면
           검색어를 다듬는 데 씁니다. 비워 두어도 기본 목록으로 동작합니다.
@@ -105,7 +100,7 @@ function ConnectDialog({
               return (
                 <label
                   key={id}
-                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm ${
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm whitespace-nowrap ${
                     selected ? "border-line-strong bg-elevated text-ink" : "border-line bg-surface text-body"
                   }`}
                 >
@@ -127,7 +122,7 @@ function ConnectDialog({
           API 키
           <input
             id="llm-key"
-            className="mt-2 w-full rounded-lg border border-line bg-elevated px-4 py-3 text-base text-ink outline-none focus:border-line-strong"
+            className="mt-2 h-12 w-full rounded-lg border border-line bg-elevated px-4 text-base text-ink outline-none focus:border-line-strong"
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -136,17 +131,17 @@ function ConnectDialog({
             onChange={(event) => setApiKey(event.target.value)}
           />
         </label>
-        <label className="mt-4 flex items-start gap-3 text-sm">
+        <label className="mt-4 flex cursor-pointer items-start gap-3 py-1 text-sm">
           <input
             data-testid="remember-browser"
-            className="mt-1"
+            className="mt-0.5 h-5 w-5 shrink-0"
             type="checkbox"
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}
           />
           <span>
             <span className="font-medium">이 브라우저에 기억</span>
-            <span className="mt-1 block text-muted">
+            <span className="mt-0.5 block leading-6 text-muted">
               켜면 키를 localStorage에 남깁니다. 공용 PC에서는 끄고 쓰세요.
             </span>
           </span>
@@ -157,14 +152,17 @@ function ConnectDialog({
           </p>
         ) : null}
         {message ? (
-          <p className="mt-3 text-sm text-body" role="status">
-            {message}
+          <p
+            className={`mt-3 text-sm leading-6 ${message.tone === "error" ? "text-[#ff6161]" : "text-muted"}`}
+            role={message.tone === "error" ? "alert" : "status"}
+          >
+            {message.text}
           </p>
         ) : null}
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
           <button
             type="button"
-            className="cta-btn h-11 w-full shrink-0 rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink sm:w-auto sm:flex-1"
+            className="cta-btn min-h-11 rounded-lg bg-cta px-4 text-sm font-medium text-cta-ink"
             onClick={save}
           >
             {remember ? "이 브라우저에 저장" : "이 탭에만 저장"}
@@ -172,7 +170,7 @@ function ConnectDialog({
           <button
             type="button"
             data-testid="wipe-user-data"
-            className="ghost-btn h-11 w-full shrink-0 rounded-lg border border-line px-4 text-sm sm:w-auto"
+            className="ghost-btn min-h-11 rounded-lg border border-line px-4 text-sm"
             onClick={clear}
           >
             내 키·기록 전부 지우기
