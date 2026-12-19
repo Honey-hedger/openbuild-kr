@@ -6,7 +6,7 @@ import { GuideStep } from "@/components/guide-step";
 import { LandingStep } from "@/components/landing-step";
 import { NarrowStep } from "@/components/narrow-step";
 import { ResultsStep } from "@/components/results-step";
-import { getLlmServerSnapshot, getLlmSnapshot, readLlm, subscribeLlm } from "@/lib/storage";
+import { clearAllUserState, getLlmServerSnapshot, getLlmSnapshot, readLlm, subscribeLlm } from "@/lib/storage";
 import {
   LLM_PROVIDER_LABEL,
   type Experience,
@@ -36,6 +36,7 @@ export function BuilderApp() {
   const [result, setResult] = useState<RecommendResponse | null>(null);
   const [selection, setSelection] = useState<ProjectCard | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
+  const [wiped, setWiped] = useState(false);
   const closeConnect = useCallback(() => setConnectOpen(false), []);
   const provider = useSyncExternalStore(subscribeLlm, getLlmSnapshot, getLlmServerSnapshot);
 
@@ -153,7 +154,26 @@ export function BuilderApp() {
         ) : null}
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-10 text-xs leading-5 text-muted">
-        키는 이 브라우저에만 남습니다. GitHub 검색은 서버에서 하고, 없거나 한도에 걸리면 기본 목록을 씁니다.
+        <p>
+          키는 기본으로 이 탭에만 남고, 탭을 닫으면 지워집니다. &quot;이 브라우저에 기억&quot;을 켠 경우에만
+          브라우저에 남습니다. GitHub 검색은 서버에서 하고, 없거나 한도에 걸리면 기본 목록을 씁니다.
+        </p>
+        <button
+          type="button"
+          data-testid="wipe-user-data"
+          className="mt-3 min-h-11 rounded-full border border-line bg-card px-4 text-sm text-ink"
+          onClick={() => {
+            clearAllUserState();
+            setWiped(true);
+          }}
+        >
+          내 키·기록 전부 지우기
+        </button>
+        {wiped ? (
+          <p className="mt-2" role="status">
+            이 브라우저의 키와 기록을 모두 지웠습니다.
+          </p>
+        ) : null}
       </footer>
       <ConnectModal open={connectOpen} savedProvider={provider} onClose={closeConnect} />
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { aiToolTemplate } from "@/lib/ai-tool-templates";
+import { matchErrorPattern } from "@/lib/error-patterns";
 import { buildErrorPrompt, buildGuide, type GuideStepId } from "@/lib/guide";
 import {
   getAiToolServerSnapshot,
@@ -13,6 +15,17 @@ import {
   writeChecks,
 } from "@/lib/storage";
 import { AI_TOOLS, AI_TOOL_LABEL, type GuideContext, type ProjectCard } from "@/lib/types";
+
+function osLabel(): string {
+  if (typeof navigator === "undefined") return "내 컴퓨터";
+  const ua = navigator.userAgent;
+  if (/Windows/i.test(ua)) return "Windows";
+  if (/Mac OS X|Macintosh/i.test(ua)) return "macOS";
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad/i.test(ua)) return "iOS";
+  if (/Linux/i.test(ua)) return "Linux";
+  return "내 컴퓨터";
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -57,8 +70,13 @@ export function GuideStep({
   }, [copied]);
 
   const steps = buildGuide(project, context, tool);
+  const template = aiToolTemplate(tool);
   const trimmedError = errorText.trim();
-  const errorPrompt = trimmedError.length >= 8 ? buildErrorPrompt({ tool, project, context, error: trimmedError }) : "";
+  const errorMatch = matchErrorPattern(errorText);
+  const errorPrompt =
+    trimmedError.length >= 8 || errorMatch
+      ? buildErrorPrompt({ tool, project, context, error: trimmedError, osLabel: osLabel() })
+      : "";
 
   async function copy(id: string, text: string) {
     const ok = await copyText(text);
@@ -98,6 +116,10 @@ export function GuideStep({
           );
         })}
       </div>
+      <p className="text-sm text-muted" data-testid="ai-tool-tagline">
+        {template.taglineKo}
+      </p>
+      <p className="text-xs text-muted">{template.bestForKo}</p>
       <ol className="space-y-4">
         {steps.map((step, index) => {
           const checked = checks[step.id];
@@ -164,6 +186,22 @@ export function GuideStep({
             onChange={(event) => setErrorText(event.target.value)}
           />
         </label>
+        {errorMatch ? (
+          <div className="mt-4 rounded-2xl bg-paper p-4" data-testid="error-match">
+            <p className="text-sm font-medium">{errorMatch.titleKo}</p>
+            <p className="mt-2 text-sm leading-6">{errorMatch.plainCauseKo}</p>
+            {errorMatch.os !== "all" ? (
+              <p className="mt-2 text-xs text-muted">
+                이 사례는 {errorMatch.os === "windows" ? "Windows" : "macOS"}에서 자주 보여요.
+              </p>
+            ) : null}
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6">
+              {errorMatch.quickFixStepsKo.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
         {errorPrompt ? (
           <pre
             data-testid="error-prompt"

@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
+import { ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
+import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
 import { buildErrorPrompt, buildGuide } from "./guide";
+import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
+import { resolveLlm, summaryLinesAreSafe } from "./llm";
+import { clientIp, createRateLimiter } from "./rate-limit";
 import { recommend } from "./recommend";
+import { BodyTooLargeError, isJsonContentType, originAllowed, readBodyWithLimit } from "./request-guard";
 import { AI_TOOLS, LLM_PROVIDERS, parseRecommendInput } from "./types";
 
 const now = new Date("2026-12-18T00:00:00Z");
@@ -130,4 +137,167 @@ test("prompts stay tool-neutral and include the pasted error", () => {
 test("input parser rejects a short query", () => {
   assert.equal(parseRecommendInput({ query: "a", where: "web", experience: "none", ops: "free-local" }), null);
   assert.ok(parseRecommendInput({ query: "PDF 표", where: "pc", experience: "basic", ops: "recommend" }));
+});
+
+test("github search queries stay public and repo links are constructed", () => {
+  const queries = buildSearchQueries(["pdf", "table"]);
+  assert.equal(queries.length, 3);
+  assert.ok(queries.every((query) => query.includes("is:public")));
+  assert.equal(isSafeRepoName("octocat/Hello-World"), true);
+  assert.equal(isSafeRepoName("../.."), false);
+  assert.equal(isSafeRepoName("foo/.."), false);
+  assert.equal(isSafeRepoName("foo/bar..baz"), false);
+  const repo = parseLiveRepo({
+    full_name: "octocat/Hello-World",
+    html_url: "javascript:alert(1)",
+    stargazers_count: 1,
+    description: "demo",
+  });
+  assert.equal(repo?.url, "https://github.com/octocat/Hello-World");
+});
+
+test("server llm fallback stays off unless explicitly allowed", () => {
+  const previousFlag = process.env.ALLOW_SERVER_LLM_FALLBACK;
+  const previousGroq = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = "gsk_test_key_value";
+  delete process.env.ALLOW_SERVER_LLM_FALLBACK;
+  try {
+    assert.equal(resolveLlm(new Headers()).kind, "off");
+    process.env.ALLOW_SERVER_LLM_FALLBACK = "true";
+    const server = resolveLlm(new Headers());
+    assert.equal(server.kind, "ready");
+    if (server.kind === "ready") assert.equal(server.cred.via, "server");
+    const bad = new Headers({ "x-llm-provider": "groq", "x-llm-api-key": "short" });
+    assert.equal(resolveLlm(bad).kind, "invalid-user");
+    const good = new Headers({ "x-llm-provider": "groq", "x-llm-api-key": "user-key-123456" });
+    const user = resolveLlm(good);
+    assert.equal(user.kind, "ready");
+    if (user.kind === "ready") assert.equal(user.cred.via, "user");
+  } finally {
+    if (previousFlag === undefined) delete process.env.ALLOW_SERVER_LLM_FALLBACK;
+    else process.env.ALLOW_SERVER_LLM_FALLBACK = previousFlag;
+    if (previousGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousGroq;
+  }
+});
+
+test("recommend response does not label a server key", async () => {
+  const result = await recommend({ ...base, query: "PDF 표" }, headers, {
+    ...stubs,
+    resolve: () => ({
+      kind: "ready",
+      cred: { provider: "groq", apiKey: "secret-value-123", via: "server" },
+    }),
+    interpret: async () => ({ keywords: ["pdf", "table"] }),
+  });
+  assert.equal(result.llm, "on");
+  const encoded = JSON.stringify(result);
+  assert.equal(encoded.includes("secret-value-123"), false);
+  assert.equal(encoded.includes('"env"'), false);
+});
+
+test("client ip prefers platform headers over a spoofed forwarded chain", () => {
+  assert.equal(
+    clientIp(
+      new Headers({
+        "x-vercel-forwarded-for": "203.0.113.5",
+        "x-real-ip": "198.51.100.8",
+        "x-forwarded-for": "1.1.1.1, 198.51.100.7",
+      }),
+    ),
+    "203.0.113.5",
+  );
+  assert.equal(
+    clientIp(new Headers({ "x-real-ip": "203.0.113.9", "x-forwarded-for": "1.2.3.4, 10.0.0.8" })),
+    "203.0.113.9",
+  );
+  assert.equal(clientIp(new Headers({ "x-forwarded-for": "1.1.1.1, 198.51.100.7" })), "198.51.100.7");
+});
+
+test("rate limiter caps each ip and the whole process", () => {
+  const limiter = createRateLimiter({ ipLimit: 2, globalLimit: 3, windowMs: 60_000 });
+  assert.equal(limiter.consume("a", 1_000).ok, true);
+  assert.equal(limiter.consume("a", 1_001).ok, true);
+  assert.equal(limiter.consume("a", 1_002).ok, false);
+  assert.equal(limiter.consume("b", 1_003).ok, true);
+  assert.equal(limiter.consume("c", 1_004).ok, false);
+});
+
+test("origin and content type checks reject cross-site posts", async () => {
+  assert.equal(isJsonContentType("application/json; charset=utf-8"), true);
+  assert.equal(isJsonContentType("text/plain"), false);
+  const same = new Request("https://openbuild.example/api/recommend", {
+    method: "POST",
+    headers: { origin: "https://openbuild.example", host: "openbuild.example" },
+  });
+  const cross = new Request("https://openbuild.example/api/recommend", {
+    method: "POST",
+    headers: {
+      origin: "https://evil.example",
+      host: "openbuild.example",
+      "sec-fetch-site": "cross-site",
+    },
+  });
+  assert.equal(originAllowed(same), true);
+  assert.equal(originAllowed(cross), false);
+
+  const big = new Request("https://openbuild.example/api/recommend", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "가".repeat(10_000),
+  });
+  await assert.rejects(() => readBodyWithLimit(big, 20_000), BodyTooLargeError);
+});
+
+test("curated datasets stay wired and tool-neutral", () => {
+  assert.equal(ERROR_PATTERNS.length, 20);
+  assert.equal(KEYWORD_DICTIONARY.length, 30);
+  assert.deepEqual(
+    ORDERED_AI_TOOL_TEMPLATES.map((template) => template.id),
+    AI_TOOLS,
+  );
+  const python = matchErrorPattern("python: command not found");
+  assert.equal(python?.id, "python-not-found");
+  assert.equal(matchErrorPattern("zzzz completely unknown failure"), null);
+  const classified = classifyQuery("뽀모도로 타이머를 만들고 싶어요");
+  assert.equal(classified.matched, true);
+  assert.equal(classified.category, "productivity");
+  assert.ok(toGithubKeywords(classified.keywords).includes("pomodoro"));
+  assert.equal(summaryLinesAreSafe(["저장소를 설치합니다.", "표를 읽습니다.", "결과를 저장합니다."]), true);
+  assert.equal(summaryLinesAreSafe(["https://evil.example 로 가세요", "표를 읽습니다.", "결과를 저장합니다."]), false);
+});
+
+test("matched errors keep the pasted log and the selected tool", () => {
+  const project = {
+    kind: "scratch" as const,
+    id: "scratch:shopping",
+    title: "새로 만들기 · 단위가격 계산기",
+    url: null,
+    summaryKo: ["a", "b", "c"] as [string, string, string],
+    difficulty: "beginner" as const,
+    stars: null,
+    updatedAt: null,
+    license: null,
+    language: null,
+    form: "web" as const,
+    prerequisites: ["웹 브라우저"],
+    stack: ["HTML"],
+    install: ["설치 없음"],
+    run: ["index.html 열기"],
+    note: "로컬",
+    files: ["index.html"],
+  };
+  const context = { ...base, query: "단위가격 계산기" };
+  const prompt = buildErrorPrompt({
+    tool: "cursor",
+    project,
+    context,
+    error: "ModuleNotFoundError: no module named sample",
+    osLabel: "Windows",
+  });
+  assert.match(prompt, /ModuleNotFoundError/);
+  assert.match(prompt, /Cursor/);
+  assert.equal(/추천 도구|Grok \(추천\)/.test(prompt), false);
+  const guide = buildGuide(project, context, "cursor");
+  assert.match(guide[0]?.prompt ?? "", /README와 설정 파일/);
 });

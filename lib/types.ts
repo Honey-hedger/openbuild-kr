@@ -34,7 +34,14 @@ export type Difficulty = "beginner" | "intermediate" | "advanced";
 export type RepoForm = "cli" | "library" | "web" | "bot" | "framework";
 export type ProjectKind = "repo" | "scratch";
 export type RecommendSource = "github" | "seed" | "mixed";
-export type LlmStatus = "user" | "env" | "off" | "failed";
+/** Public status. "on" covers both a visitor key and an opted-in server key. */
+export type LlmStatus = "on" | "off" | "failed";
+
+export type StepPrompts = {
+  setup: string;
+  run: string;
+  customize: string;
+};
 
 export type RecommendInput = {
   query: string;
@@ -69,6 +76,8 @@ export type ProjectCard = {
   run: string[];
   note: string;
   files: string[];
+  summaryAi?: boolean;
+  stepPrompts?: StepPrompts;
 };
 
 export type RecommendResponse = {

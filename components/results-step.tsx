@@ -44,6 +44,7 @@ function Card({
       ) : (
         <p className="mt-2 text-sm text-muted">{project.stack.join(" · ")}</p>
       )}
+      {project.summaryAi ? <p className="mt-3 text-xs text-muted">AI 생성 요약</p> : null}
       <div className="mt-4 space-y-2 text-sm leading-6">
         {project.summaryKo.map((line) => (
           <p key={line}>{line}</p>

@@ -1,0 +1,376 @@
+[
+  {
+    "id": "python-not-found",
+    "titleKo": "python 명령어를 못 찾는다고 나올 때",
+    "matchKeywords": [
+      "'python' is not recognized",
+      "python: command not found",
+      "Python was not found",
+      "python3: command not found",
+      "명령을 찾을 수 없습니다"
+    ],
+    "os": "all",
+    "plainCauseKo": "컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.",
+    "quickFixStepsKo": [
+      "python.org에서 파이썬 3.11 이상을 설치하세요. Windows는 설치 첫 화면에서 'Add python.exe to PATH'를 꼭 체크하세요.",
+      "터미널을 완전히 닫았다가 다시 열고 python --version (Mac은 python3 --version)을 입력해 버전이 나오는지 확인하세요.",
+      "Windows에서 Microsoft Store가 열리면 설정 > 앱 > 앱 실행 별칭에서 python.exe, python3.exe 항목을 꺼 주세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하려는데 아래 에러가 나왔어.\n\n{{error}}\n\n파이썬이 제대로 설치됐는지 확인하는 방법과, PATH 설정을 고치는 방법을 명령어와 함께 한 단계씩 알려 줘. 각 단계마다 성공하면 어떤 화면이 보여야 하는지도 알려 줘."
+  },
+  {
+    "id": "node-not-found",
+    "titleKo": "node나 npm 명령어를 못 찾는다고 나올 때",
+    "matchKeywords": [
+      "'node' is not recognized",
+      "node: command not found",
+      "'npm' is not recognized",
+      "npm: command not found",
+      "npx: command not found"
+    ],
+    "os": "all",
+    "plainCauseKo": "Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.",
+    "quickFixStepsKo": [
+      "nodejs.org에서 LTS(안정) 버전을 내려받아 설치하세요.",
+      "터미널을 완전히 닫고 다시 연 뒤 node -v 와 npm -v 를 입력해 버전 숫자가 나오는지 확인하세요.",
+      "그래도 안 되면 컴퓨터를 재부팅한 뒤 다시 확인하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행하려는데 이 에러가 나와.\n\n{{error}}\n\nNode.js를 올바르게 설치하고 node, npm 명령어가 동작하게 만드는 방법을 단계별로 알려 줘. 이미 설치돼 있는지 확인하는 명령어부터 시작해 줘."
+  },
+  {
+    "id": "win-execution-policy",
+    "titleKo": "Windows에서 스크립트 실행이 막혔을 때",
+    "matchKeywords": [
+      "ExecutionPolicy",
+      "running scripts is disabled",
+      "PSSecurityException",
+      "UnauthorizedAccess",
+      "이 시스템에서 스크립트를 실행할 수 없으므로"
+    ],
+    "os": "windows",
+    "plainCauseKo": "Windows PowerShell이 안전을 위해 기본적으로 스크립트 파일 실행을 막아 두어서, 가상환경 활성화나 npm 명령이 차단된 거예요.",
+    "quickFixStepsKo": [
+      "PowerShell에서 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned 를 입력하고 Y를 누르세요.",
+      "PowerShell 창을 닫았다가 다시 열고, 원래 실행하려던 명령을 다시 입력하세요.",
+      "설정을 바꾸기 싫다면 PowerShell 대신 명령 프롬프트(CMD)에서 같은 명령을 실행해도 돼요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}의 PowerShell에서 아래 에러가 나왔어.\n\n{{error}}\n\n왜 막혔는지 쉽게 설명하고, 내 계정에만 안전하게 적용되는 해결 명령어를 알려 줘. 보안상 주의할 점도 한 줄로 알려 줘."
+  },
+  {
+    "id": "pip-ssl-cert",
+    "titleKo": "pip 설치 중 SSL/인증서 오류가 날 때",
+    "matchKeywords": [
+      "SSLError",
+      "CERTIFICATE_VERIFY_FAILED",
+      "certificate verify failed",
+      "SSL: WRONG_VERSION_NUMBER",
+      "unable to get local issuer certificate"
+    ],
+    "os": "all",
+    "plainCauseKo": "회사·학교 보안 프로그램이나 백신이 인터넷 연결을 중간에서 검사하면서, 파이썬이 다운로드 서버를 믿을 수 없다고 판단한 거예요.",
+    "quickFixStepsKo": [
+      "pip install --upgrade pip certifi 를 실행해 인증서 목록을 최신으로 바꾸세요.",
+      "그래도 안 되면 pip install 패키지이름 --trusted-host pypi.org --trusted-host files.pythonhosted.org 로 설치해 보세요.",
+      "Mac이라면 응용 프로그램 > Python 3.x 폴더의 Install Certificates.command 를 더블클릭하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 pip로 패키지를 설치하는데 아래 SSL 오류가 나.\n\n{{error}}\n\n회사/학교 네트워크나 백신 때문일 수 있다는 점을 고려해서, 안전한 방법부터 순서대로 해결책을 알려 줘. 보안을 끄는 방법은 마지막 수단으로만 알려 줘."
+  },
+  {
+    "id": "module-not-found",
+    "titleKo": "파이썬이 모듈(부품)을 못 찾을 때",
+    "matchKeywords": [
+      "ModuleNotFoundError",
+      "No module named",
+      "ImportError",
+      "cannot import name"
+    ],
+    "os": "all",
+    "plainCauseKo": "프로그램에 필요한 부품(라이브러리)이 설치되지 않았거나, 설치한 곳과 실행하는 파이썬이 서로 달라서 생긴 문제예요.",
+    "quickFixStepsKo": [
+      "프로젝트 폴더에서 가상환경을 켠 뒤 pip install -r requirements.txt 를 실행하세요.",
+      "특정 모듈만 없다면 python -m pip install 모듈이름 처럼 python -m 을 붙여 설치하세요.",
+      "VS Code를 쓴다면 하단의 파이썬 인터프리터를 프로젝트 가상환경(.venv)으로 바꾸세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 파이썬 프로젝트를 실행했더니 아래 에러가 나왔어.\n\n{{error}}\n\n어떤 패키지를 설치해야 하는지(모듈 이름과 pip 패키지 이름이 다를 수 있음), 가상환경을 어떻게 켜고 설치하는지 명령어로 알려 줘."
+  },
+  {
+    "id": "npm-eacces",
+    "titleKo": "npm 설치 중 권한 거부(EACCES)가 날 때",
+    "matchKeywords": [
+      "EACCES",
+      "permission denied",
+      "npm ERR! code EACCES",
+      "Missing write access"
+    ],
+    "os": "mac",
+    "plainCauseKo": "npm이 관리자만 쓸 수 있는 시스템 폴더에 파일을 저장하려다가 거절당한 거예요.",
+    "quickFixStepsKo": [
+      "sudo 를 붙이지 말고, 전역(-g) 설치 대신 프로젝트 폴더 안에서 npm install 을 실행하세요.",
+      "전역 설치가 꼭 필요하면 nvm으로 Node.js를 다시 설치하세요: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash 후 nvm install --lts",
+      "이미 꼬였다면 sudo chown -R $(whoami) ~/.npm 으로 npm 폴더 소유자를 내 계정으로 바꾸세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 npm 설치 중 아래 권한 오류가 났어.\n\n{{error}}\n\nsudo를 남발하지 않는 안전한 해결 방법을 단계별로 알려 줘. nvm 사용법도 초보자 기준으로 설명해 줘."
+  },
+  {
+    "id": "port-in-use",
+    "titleKo": "포트가 이미 사용 중이라고 나올 때",
+    "matchKeywords": [
+      "EADDRINUSE",
+      "address already in use",
+      "is already in use",
+      "Only one usage of each socket address",
+      "port is already allocated"
+    ],
+    "os": "all",
+    "plainCauseKo": "같은 번호의 문(포트)을 다른 프로그램이 이미 쓰고 있어요. 보통 전에 켠 서버가 아직 꺼지지 않은 경우예요.",
+    "quickFixStepsKo": [
+      "이전에 서버를 켠 터미널 창을 찾아 Ctrl + C 로 종료하세요.",
+      "Mac: lsof -i :3000 으로 프로세스 번호(PID)를 찾고 kill -9 PID / Windows: netstat -ano | findstr :3000 후 taskkill /PID PID /F",
+      "또는 다른 포트로 실행하세요. 예: PORT=3001 npm run dev (Windows PowerShell은 $env:PORT=3001; npm run dev)"
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 서버를 실행했더니 포트 충돌 에러가 났어.\n\n{{error}}\n\n어떤 프로그램이 그 포트를 쓰고 있는지 찾는 명령어, 안전하게 종료하는 방법, 다른 포트로 실행하는 방법을 순서대로 알려 줘."
+  },
+  {
+    "id": "env-api-key-missing",
+    "titleKo": "API 키(.env)가 없다고 나올 때",
+    "matchKeywords": [
+      "API key",
+      "OPENAI_API_KEY",
+      "401 Unauthorized",
+      "Missing credentials",
+      "KeyError"
+    ],
+    "os": "all",
+    "plainCauseKo": "프로그램이 외부 서비스(AI, 지도 등)를 쓰려면 비밀 열쇠(API 키)가 필요한데, 그 열쇠를 넣어 둔 .env 파일이 없거나 비어 있어요.",
+    "quickFixStepsKo": [
+      "프로젝트 폴더의 .env.example 파일을 복사해 이름을 .env 로 바꾸세요. (Mac: cp .env.example .env / Windows: copy .env.example .env)",
+      ".env 파일을 열어 OPENAI_API_KEY=발급받은키 처럼 따옴표·공백 없이 키를 넣고 저장하세요.",
+      "서버를 완전히 껐다가 다시 실행하세요. 키는 절대 GitHub에 올리지 마세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 오픈소스를 실행했는데 API 키 관련 에러가 나왔어.\n\n{{error}}\n\n어떤 서비스에서 키를 발급받아야 하는지, .env 파일을 어디에 어떤 형식으로 만들어야 하는지, 키가 유출되지 않게 하는 방법을 알려 줘."
+  },
+  {
+    "id": "git-not-found",
+    "titleKo": "git 명령어가 없거나 clone이 실패할 때",
+    "matchKeywords": [
+      "'git' is not recognized",
+      "git: command not found",
+      "xcrun: error: invalid active developer path",
+      "fatal: unable to access",
+      "Repository not found"
+    ],
+    "os": "all",
+    "plainCauseKo": "코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.",
+    "quickFixStepsKo": [
+      "Windows: git-scm.com에서 Git을 설치 / Mac: 터미널에 xcode-select --install 입력",
+      "GitHub 저장소 페이지의 초록색 Code 버튼에서 HTTPS 주소를 그대로 복사해 git clone 주소 를 다시 실행하세요.",
+      "git 없이 받으려면 Code 버튼 > Download ZIP으로 내려받아 압축을 푸세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 GitHub 저장소를 내려받으려는데 이 에러가 나왔어.\n\n{{error}}\n\ngit 설치 여부 확인, 올바른 clone 방법, git 없이 ZIP으로 받는 대안까지 단계별로 알려 줘."
+  },
+  {
+    "id": "git-crlf-line-ending",
+    "titleKo": "줄바꿈(CRLF) 문제로 스크립트가 안 돌 때",
+    "matchKeywords": [
+      "LF will be replaced by CRLF",
+      "bad interpreter",
+      "^M",
+      "\\r: command not found",
+      "exec format error"
+    ],
+    "os": "windows",
+    "plainCauseKo": "Windows와 Mac/Linux는 줄바꿈 표시 방식이 달라서, Windows에서 받은 스크립트를 Docker나 리눅스 환경이 제대로 읽지 못하는 거예요.",
+    "quickFixStepsKo": [
+      "git config --global core.autocrlf input 을 실행해 앞으로 줄바꿈이 바뀌지 않게 하세요.",
+      "저장소를 지우고 다시 git clone 하세요.",
+      "VS Code에서 문제 파일을 열고 오른쪽 아래 CRLF 글자를 눌러 LF로 바꾼 뒤 저장하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 받은 프로젝트의 스크립트가 아래 에러로 실행이 안 돼.\n\n{{error}}\n\n줄바꿈(CRLF/LF) 문제인지 확인하는 방법과, git 설정 및 VS Code로 고치는 방법을 단계별로 알려 줘."
+  },
+  {
+    "id": "node-gyp-build-tools",
+    "titleKo": "설치 중 C++ 빌드 도구가 없다고 나올 때",
+    "matchKeywords": [
+      "gyp ERR!",
+      "node-gyp",
+      "Microsoft Visual C++ 14.0 or greater is required",
+      "MSBuild",
+      "Failed building wheel"
+    ],
+    "os": "all",
+    "plainCauseKo": "일부 부품은 설치할 때 직접 조립(컴파일)해야 하는데, 그 조립 도구가 컴퓨터에 없어서 실패한 거예요.",
+    "quickFixStepsKo": [
+      "Windows: Visual Studio Build Tools를 설치하고 'C++를 사용한 데스크톱 개발' 항목을 체크하세요.",
+      "Mac: 터미널에 xcode-select --install 을 입력해 개발 도구를 설치하세요.",
+      "설치 후 터미널을 다시 열고 npm install 또는 pip install 을 다시 실행하세요. 파이썬은 pip install --upgrade pip setuptools wheel 도 함께 해 주세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 패키지 설치 중 빌드 오류가 났어.\n\n{{error}}\n\n어떤 빌드 도구를 설치해야 하는지, 설치 화면에서 무엇을 체크해야 하는지, 빌드가 필요 없는 대체 버전(미리 빌드된 버전)이 있는지 알려 줘."
+  },
+  {
+    "id": "cors-error",
+    "titleKo": "브라우저에서 CORS 오류가 날 때",
+    "matchKeywords": [
+      "CORS policy",
+      "Access-Control-Allow-Origin",
+      "blocked by CORS",
+      "has been blocked by CORS policy"
+    ],
+    "os": "all",
+    "plainCauseKo": "웹페이지와 서버의 주소(포트)가 달라서, 브라우저가 보안상 서로 데이터를 주고받지 못하게 막은 거예요.",
+    "quickFixStepsKo": [
+      "백엔드 서버가 켜져 있는지, 프론트엔드가 요청하는 주소와 포트가 맞는지 먼저 확인하세요.",
+      "백엔드에 CORS 허용 설정을 추가하세요. (FastAPI: CORSMiddleware / Express: npm install cors 후 app.use(cors()))",
+      "Vite·Next.js라면 개발 서버의 proxy 설정으로 같은 주소처럼 요청을 보내세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 웹앱을 실행했는데 브라우저 콘솔에 아래 CORS 에러가 나와.\n\n{{error}}\n\n프론트엔드와 백엔드 중 어디를 고쳐야 하는지 판단하는 방법과, 개발 환경에서 쓸 수 있는 CORS 설정 코드를 알려 줘."
+  },
+  {
+    "id": "docker-daemon-not-running",
+    "titleKo": "Docker가 켜져 있지 않다고 나올 때",
+    "matchKeywords": [
+      "Cannot connect to the Docker daemon",
+      "Is the docker daemon running",
+      "error during connect",
+      "dockerDesktopLinuxEngine",
+      "docker: command not found"
+    ],
+    "os": "all",
+    "plainCauseKo": "Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.",
+    "quickFixStepsKo": [
+      "Docker Desktop 앱을 실행하고, 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.",
+      "docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.",
+      "Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 docker 명령을 실행했더니 아래 에러가 나왔어.\n\n{{error}}\n\nDocker Desktop 설치·실행 확인 방법과, Windows라면 WSL2 설정까지 포함해 단계별로 알려 줘."
+  },
+  {
+    "id": "gpu-memory-cuda",
+    "titleKo": "메모리 부족 또는 GPU(CUDA) 오류가 날 때",
+    "matchKeywords": [
+      "CUDA out of memory",
+      "Torch not compiled with CUDA enabled",
+      "OutOfMemoryError",
+      "JavaScript heap out of memory",
+      "Killed"
+    ],
+    "os": "all",
+    "plainCauseKo": "AI 모델이나 큰 작업이 컴퓨터(또는 그래픽카드)의 기억 공간보다 더 많은 공간을 쓰려 했거나, GPU용 설치가 안 된 상태예요.",
+    "quickFixStepsKo": [
+      "다른 프로그램(크롬 탭, 게임 등)을 닫고, 설정에서 batch size나 모델 크기를 더 작은 것으로 바꾸세요.",
+      "GPU가 없거나 Mac이라면 설정에서 device를 cpu(Mac은 mps)로 바꿔 실행하세요.",
+      "Node.js 메모리 부족이면 NODE_OPTIONS=--max-old-space-size=4096 을 설정한 뒤 다시 실행하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 AI/대용량 프로그램을 실행했더니 아래 에러가 났어.\n\n{{error}}\n\n내 컴퓨터 사양을 확인하는 방법, 메모리를 덜 쓰도록 설정을 바꾸는 방법, GPU 없이 CPU로 돌리는 방법을 알려 줘."
+  },
+  {
+    "id": "encoding-cp949",
+    "titleKo": "한글 깨짐·인코딩(cp949) 오류가 날 때",
+    "matchKeywords": [
+      "UnicodeDecodeError",
+      "cp949",
+      "codec can't decode",
+      "UnicodeEncodeError",
+      "illegal multibyte sequence"
+    ],
+    "os": "windows",
+    "plainCauseKo": "한국어 Windows는 예전 한글 방식(cp949)을 기본으로 쓰는데, 프로그램 파일은 국제 표준(UTF-8)으로 되어 있어서 글자를 잘못 읽은 거예요.",
+    "quickFixStepsKo": [
+      "실행 전에 PowerShell에서 $env:PYTHONUTF8=1 (CMD는 set PYTHONUTF8=1) 을 입력하세요.",
+      "코드에서 파일을 여는 부분을 open(파일, encoding='utf-8') 으로 바꾸세요.",
+      "영구 해결: 설정 > 시간 및 언어 > 언어 및 지역 > 관리 언어 설정 > 'Unicode UTF-8 사용' 체크 후 재부팅"
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 파이썬 프로그램을 실행했더니 한글/인코딩 에러가 나왔어.\n\n{{error}}\n\n코드를 최소한으로 고치는 방법과, 코드를 안 고치고 환경 설정으로 해결하는 방법을 둘 다 알려 줘."
+  },
+  {
+    "id": "node-version-mismatch",
+    "titleKo": "Node.js 버전이 맞지 않을 때",
+    "matchKeywords": [
+      "Unsupported engine",
+      "requires Node.js",
+      "ERR_REQUIRE_ESM",
+      "SyntaxError: Unexpected token",
+      "The engine \"node\" is incompatible"
+    ],
+    "os": "all",
+    "plainCauseKo": "이 프로젝트는 특정 버전의 Node.js에 맞춰 만들어졌는데, 내 컴퓨터의 Node.js가 너무 오래됐거나 너무 최신이에요.",
+    "quickFixStepsKo": [
+      "node -v 로 내 버전을 확인하고, 프로젝트의 package.json 안 engines 항목이나 .nvmrc 파일에서 필요한 버전을 확인하세요.",
+      "nvm(Mac) 또는 nvm-windows로 맞는 버전을 설치하세요: nvm install 20 후 nvm use 20",
+      "node_modules 폴더와 package-lock.json 을 지우고 npm install 을 다시 실행하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행했더니 아래 에러가 나왔어.\n\n{{error}}\n\nNode.js 버전 문제인지 판단하는 방법과, nvm으로 버전을 바꾸는 방법을 {{os}} 기준으로 단계별로 알려 줘."
+  },
+  {
+    "id": "python-version-mismatch",
+    "titleKo": "파이썬 버전이 맞지 않아 설치가 안 될 때",
+    "matchKeywords": [
+      "No matching distribution found",
+      "Could not find a version that satisfies",
+      "Requires-Python",
+      "requires a different Python"
+    ],
+    "os": "all",
+    "plainCauseKo": "설치하려는 부품이 내 파이썬 버전을 지원하지 않아요. 파이썬이 너무 최신이거나 너무 오래된 경우가 많아요.",
+    "quickFixStepsKo": [
+      "python --version 으로 버전을 확인하고, README에서 권장하는 파이썬 버전을 찾아보세요.",
+      "권장 버전(보통 3.10~3.11)을 추가로 설치한 뒤 그 버전으로 가상환경을 만드세요. 예: py -3.11 -m venv .venv (Windows) / python3.11 -m venv .venv (Mac)",
+      "가상환경을 켜고 pip install -r requirements.txt 를 다시 실행하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 pip 설치가 아래 에러로 실패했어.\n\n{{error}}\n\n내 파이썬 버전과 패키지 요구 버전을 비교하는 방법, 여러 파이썬 버전을 안전하게 함께 쓰는 방법을 알려 줘."
+  },
+  {
+    "id": "mac-externally-managed",
+    "titleKo": "Mac에서 pip 설치가 거부될 때(externally-managed)",
+    "matchKeywords": [
+      "externally-managed-environment",
+      "This environment is externally managed",
+      "PEP 668",
+      "break-system-packages"
+    ],
+    "os": "mac",
+    "plainCauseKo": "Homebrew로 설치한 파이썬은 시스템을 보호하려고 전체 공간에 직접 설치하는 걸 막아요. 프로젝트 전용 공간(가상환경)을 만들어야 해요.",
+    "quickFixStepsKo": [
+      "프로젝트 폴더에서 python3 -m venv .venv 로 가상환경을 만드세요.",
+      "source .venv/bin/activate 로 가상환경을 켜세요. 앞에 (.venv)가 보이면 성공이에요.",
+      "그 상태에서 pip install -r requirements.txt 를 다시 실행하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 pip install 을 했더니 아래 에러가 나왔어.\n\n{{error}}\n\n가상환경이 뭔지 한 줄로 설명하고, 만들기·켜기·끄기·다음에 다시 켜기 방법을 명령어로 알려 줘."
+  },
+  {
+    "id": "npm-eresolve",
+    "titleKo": "npm 의존성 충돌(ERESOLVE)이 날 때",
+    "matchKeywords": [
+      "ERESOLVE",
+      "unable to resolve dependency tree",
+      "Conflicting peer dependency",
+      "peer dep"
+    ],
+    "os": "all",
+    "plainCauseKo": "프로젝트 안의 부품들이 서로 다른 버전을 원해서 npm이 어떤 걸 설치할지 결정하지 못한 거예요.",
+    "quickFixStepsKo": [
+      "README에 pnpm이나 yarn을 쓰라고 되어 있으면 그 도구로 설치하세요. (npm install -g pnpm 후 pnpm install)",
+      "npm install --legacy-peer-deps 로 다시 설치해 보세요.",
+      "그래도 안 되면 node_modules 폴더와 package-lock.json 을 지우고 다시 설치하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 npm install 중 아래 의존성 충돌 에러가 났어.\n\n{{error}}\n\n어떤 패키지끼리 충돌하는지 에러에서 읽는 방법과, 가장 안전한 해결 순서를 알려 줘."
+  },
+  {
+    "id": "file-not-found",
+    "titleKo": "파일이나 폴더를 찾을 수 없다고 나올 때",
+    "matchKeywords": [
+      "No such file or directory",
+      "ENOENT",
+      "FileNotFoundError",
+      "can't open file",
+      "지정된 파일을 찾을 수 없습니다"
+    ],
+    "os": "all",
+    "plainCauseKo": "터미널이 지금 있는 폴더가 프로젝트 폴더가 아니거나, 파일 이름·경로가 틀렸어요. 경로에 한글이나 공백이 있어도 생길 수 있어요.",
+    "quickFixStepsKo": [
+      "cd 프로젝트폴더이름 으로 프로젝트 폴더에 들어간 뒤 ls (Windows는 dir)로 파일이 보이는지 확인하세요.",
+      "README에 나온 대로 필요한 폴더나 설정 파일(예: config.yaml, .env)을 먼저 만들었는지 확인하세요.",
+      "경로에 한글·공백이 있다면 프로젝트를 C:/dev 나 ~/dev 같은 영어 경로로 옮겨서 다시 실행하세요."
+    ],
+    "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 프로그램을 실행했더니 파일을 찾을 수 없다는 에러가 나왔어.\n\n{{error}}\n\n지금 내 위치를 확인하는 명령어, 올바른 폴더로 이동하는 방법, 빠진 파일이 무엇인지 찾는 방법을 단계별로 알려 줘."
+  }
+]

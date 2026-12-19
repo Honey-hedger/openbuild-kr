@@ -1,0 +1,311 @@
+[
+  {
+    "koPhrases": [
+      "PDF 표 엑셀",
+      "PDF 엑셀 변환",
+      "PDF 표 추출"
+    ],
+    "enQuery": "pdf table extract excel python",
+    "category": "pdf-docs",
+    "exampleLabelKo": "PDF 표 → 엑셀"
+  },
+  {
+    "koPhrases": [
+      "PDF 합치기",
+      "PDF 나누기",
+      "PDF 페이지 편집",
+      "PDF 병합"
+    ],
+    "enQuery": "pdf merge split tool",
+    "category": "pdf-docs",
+    "exampleLabelKo": "PDF 합치기·나누기"
+  },
+  {
+    "koPhrases": [
+      "스캔 PDF 글자 추출",
+      "이미지 글자 인식",
+      "한글 OCR"
+    ],
+    "enQuery": "ocr pdf korean text recognition",
+    "category": "pdf-docs",
+    "exampleLabelKo": "스캔 문서 글자 인식"
+  },
+  {
+    "koPhrases": [
+      "PDF에 질문하기",
+      "문서 챗봇",
+      "PDF 내용 물어보기",
+      "논문 요약 AI"
+    ],
+    "enQuery": "chat with pdf llm",
+    "category": "pdf-docs",
+    "exampleLabelKo": "PDF와 대화하기"
+  },
+  {
+    "koPhrases": [
+      "한글 파일 변환",
+      "hwp 변환",
+      "hwp 텍스트 추출"
+    ],
+    "enQuery": "hwp parser converter",
+    "category": "pdf-docs",
+    "exampleLabelKo": "HWP 파일 변환"
+  },
+  {
+    "koPhrases": [
+      "유튜브 요약",
+      "유튜브 영상 요약",
+      "영상 내용 정리"
+    ],
+    "enQuery": "youtube video summarizer llm",
+    "category": "media-summary",
+    "exampleLabelKo": "유튜브 3줄 요약"
+  },
+  {
+    "koPhrases": [
+      "회의 녹음 받아쓰기",
+      "음성 텍스트 변환",
+      "녹취록 만들기",
+      "STT"
+    ],
+    "enQuery": "whisper speech to text transcription",
+    "category": "media-summary",
+    "exampleLabelKo": "회의 녹음 받아쓰기"
+  },
+  {
+    "koPhrases": [
+      "자막 자동 생성",
+      "영상 자막 만들기",
+      "자막 번역"
+    ],
+    "enQuery": "auto subtitle generator whisper srt",
+    "category": "media-summary",
+    "exampleLabelKo": "자막 자동 생성"
+  },
+  {
+    "koPhrases": [
+      "유튜브 다운로드",
+      "영상 다운로더",
+      "유튜브 mp3 저장"
+    ],
+    "enQuery": "youtube video downloader",
+    "category": "media-summary",
+    "exampleLabelKo": "유튜브 영상 저장"
+  },
+  {
+    "koPhrases": [
+      "뉴스 요약",
+      "기사 요약",
+      "뉴스 모아보기",
+      "RSS 요약"
+    ],
+    "enQuery": "news article summarizer rss",
+    "category": "media-summary",
+    "exampleLabelKo": "뉴스 자동 요약"
+  },
+  {
+    "koPhrases": [
+      "주식 데이터 수집",
+      "주가 가져오기",
+      "주식 시세 파이썬"
+    ],
+    "enQuery": "stock price data python",
+    "category": "finance-data",
+    "exampleLabelKo": "주가 데이터 수집"
+  },
+  {
+    "koPhrases": [
+      "코인 자동매매",
+      "비트코인 봇",
+      "암호화폐 트레이딩 봇"
+    ],
+    "enQuery": "crypto trading bot",
+    "category": "finance-data",
+    "exampleLabelKo": "코인 자동매매 봇"
+  },
+  {
+    "koPhrases": [
+      "주식 백테스트",
+      "투자 전략 검증",
+      "매매 전략 시뮬레이션"
+    ],
+    "enQuery": "backtesting trading strategy python",
+    "category": "finance-data",
+    "exampleLabelKo": "투자 전략 백테스트"
+  },
+  {
+    "koPhrases": [
+      "가계부",
+      "지출 관리",
+      "돈 관리 앱",
+      "가계부 자동화"
+    ],
+    "enQuery": "personal finance expense tracker self-hosted",
+    "category": "finance-data",
+    "exampleLabelKo": "나만의 가계부"
+  },
+  {
+    "koPhrases": [
+      "재무제표 분석",
+      "전자공시 데이터",
+      "DART 공시",
+      "기업 실적 조회"
+    ],
+    "enQuery": "dart financial statements korea api",
+    "category": "finance-data",
+    "exampleLabelKo": "공시·재무제표 조회"
+  },
+  {
+    "koPhrases": [
+      "웹 크롤링",
+      "사이트 데이터 긁어오기",
+      "웹 스크래핑"
+    ],
+    "enQuery": "web scraping python",
+    "category": "automation-bot",
+    "exampleLabelKo": "웹사이트 크롤링"
+  },
+  {
+    "koPhrases": [
+      "텔레그램 봇",
+      "텔레그램 알림",
+      "텔레그램 자동 응답"
+    ],
+    "enQuery": "telegram bot python",
+    "category": "automation-bot",
+    "exampleLabelKo": "텔레그램 봇 만들기"
+  },
+  {
+    "koPhrases": [
+      "디스코드 봇",
+      "디스코드 자동화",
+      "디스코드 음악봇"
+    ],
+    "enQuery": "discord bot",
+    "category": "automation-bot",
+    "exampleLabelKo": "디스코드 봇 만들기"
+  },
+  {
+    "koPhrases": [
+      "엑셀 자동화",
+      "엑셀 반복작업",
+      "엑셀 파일 합치기"
+    ],
+    "enQuery": "excel automation python openpyxl",
+    "category": "automation-bot",
+    "exampleLabelKo": "엑셀 반복작업 자동화"
+  },
+  {
+    "koPhrases": [
+      "브라우저 자동 클릭",
+      "웹 자동화",
+      "자동 로그인 매크로",
+      "매크로"
+    ],
+    "enQuery": "browser automation playwright",
+    "category": "automation-bot",
+    "exampleLabelKo": "브라우저 자동 조작"
+  },
+  {
+    "koPhrases": [
+      "AI 에이전트 만들기",
+      "자율 AI",
+      "AI 비서 만들기"
+    ],
+    "enQuery": "ai agent framework llm",
+    "category": "ai-agents",
+    "exampleLabelKo": "AI 에이전트 만들기"
+  },
+  {
+    "koPhrases": [
+      "내 컴퓨터에서 AI",
+      "로컬 LLM",
+      "오프라인 챗GPT",
+      "무료 AI 설치"
+    ],
+    "enQuery": "local llm ollama web ui",
+    "category": "ai-agents",
+    "exampleLabelKo": "내 PC에서 AI 돌리기"
+  },
+  {
+    "koPhrases": [
+      "사내 문서 챗봇",
+      "RAG",
+      "내 자료로 답하는 AI"
+    ],
+    "enQuery": "rag chatbot documents knowledge base",
+    "category": "ai-agents",
+    "exampleLabelKo": "내 문서 학습 챗봇"
+  },
+  {
+    "koPhrases": [
+      "멀티 에이전트",
+      "AI 팀 만들기",
+      "여러 AI 협업"
+    ],
+    "enQuery": "multi agent framework llm",
+    "category": "ai-agents",
+    "exampleLabelKo": "AI 여러 명 협업"
+  },
+  {
+    "koPhrases": [
+      "MCP 서버",
+      "AI 도구 연결",
+      "클로드 MCP"
+    ],
+    "enQuery": "mcp server model context protocol",
+    "category": "ai-agents",
+    "exampleLabelKo": "MCP 서버 만들기"
+  },
+  {
+    "koPhrases": [
+      "메모 앱",
+      "노트 앱 설치형",
+      "옵시디언 대체",
+      "마크다운 노트"
+    ],
+    "enQuery": "markdown note taking app self-hosted",
+    "category": "productivity",
+    "exampleLabelKo": "나만의 노트 앱"
+  },
+  {
+    "koPhrases": [
+      "할 일 관리",
+      "칸반 보드",
+      "업무 관리 툴"
+    ],
+    "enQuery": "todo kanban board self-hosted",
+    "category": "productivity",
+    "exampleLabelKo": "할 일·칸반 보드"
+  },
+  {
+    "koPhrases": [
+      "비밀번호 관리",
+      "패스워드 매니저",
+      "비번 저장 앱"
+    ],
+    "enQuery": "password manager self-hosted",
+    "category": "productivity",
+    "exampleLabelKo": "비밀번호 관리자"
+  },
+  {
+    "koPhrases": [
+      "파일 자동 정리",
+      "다운로드 폴더 정리",
+      "사진 정리"
+    ],
+    "enQuery": "file organizer automation",
+    "category": "productivity",
+    "exampleLabelKo": "파일 자동 정리"
+  },
+  {
+    "koPhrases": [
+      "뽀모도로",
+      "집중 타이머",
+      "공부 타이머"
+    ],
+    "enQuery": "pomodoro timer app",
+    "category": "productivity",
+    "exampleLabelKo": "집중 타이머"
+  }
+]
