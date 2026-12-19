@@ -18,9 +18,9 @@ export const SCRATCH_ENV_OPTIONS: Array<{ id: ScratchEnv; label: string; hint: s
 ];
 
 export const SCRATCH_COST_OPTIONS: Array<{ id: ScratchCost; label: string; hint: string }> = [
-  { id: "free-local", label: "무료 · 내 기기에서만", hint: "배포 없이 로컬 실행" },
-  { id: "free-deploy", label: "무료 · 웹에 배포", hint: "무료 한도 호스팅" },
-  { id: "paid-ok", label: "유료 API 조금 OK", hint: "키는 서버 환경 변수로만" },
+  { id: "free-local", label: "무료 · 내 기기에서만", hint: "인터넷에 올리지 않아요" },
+  { id: "free-deploy", label: "무료 · 웹에 배포", hint: "무료 한도 안에서 공개" },
+  { id: "paid-ok", label: "유료 API 조금 OK", hint: "키는 서버에만 둬요" },
 ];
 
 export type ScratchPlan = {
@@ -74,16 +74,16 @@ export function cleanGoal(raw: string | null | undefined): string {
 function deployLine(env: ScratchEnv, cost: ScratchCost, streamlit: boolean): string {
   if (cost === "free-local") {
     return env === "pc"
-      ? "배포하지 않습니다. 내 컴퓨터 터미널에서만 실행합니다."
-      : "배포하지 않습니다. 개발 서버를 내 컴퓨터에서 띄워 같은 와이파이의 기기로 확인합니다.";
+      ? "인터넷에 올리지 않고 내 컴퓨터에서만 실행합니다."
+      : "인터넷에 올리지 않고 내 컴퓨터에서 띄워, 같은 와이파이의 폰이나 PC로 확인합니다.";
   }
   if (cost === "free-deploy") {
-    if (env === "pc") return "웹 배포 대신 GitHub 저장소에 올려 다른 PC에서도 받아 쓰게 합니다.";
+    if (env === "pc") return "웹에 공개하는 대신 GitHub에 올려 다른 PC에서도 받아 쓰게 합니다.";
     return streamlit
-      ? "무료 한도의 Python 앱 호스팅에 올립니다. 비밀값은 호스팅의 시크릿 설정에만 넣습니다."
-      : "무료 한도의 정적·서버리스 호스팅에 올립니다. 비밀값은 호스팅의 환경 변수 설정에만 넣습니다.";
+      ? "무료 한도 안에서 Python 앱을 웹에 올립니다. 비밀 키는 호스팅 서비스의 비밀값 설정에만 넣습니다."
+      : "무료 한도 안에서 웹에 올립니다. 비밀 키는 호스팅 서비스의 비밀값 설정에만 넣습니다.";
   }
-  return "유료 API는 서버 쪽 코드에서만 부르고, 키는 환경 변수로 읽습니다. 사용량 한도를 먼저 걸어 둡니다.";
+  return "유료 API는 서버 쪽에서만 부르고, 키는 코드에 쓰지 않습니다. 사용량 한도를 먼저 걸어 둡니다.";
 }
 
 function securityRules(env: ScratchEnv, cost: ScratchCost): string[] {

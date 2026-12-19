@@ -25,10 +25,11 @@ import { readAiTool, subscribeAiTool, writeAiTool } from "@/lib/storage";
 import { AI_TOOLS, AI_TOOL_LABEL, type AiTool } from "@/lib/types";
 
 const STEPS = [
-  { id: 1, label: "실행 환경과 비용" },
-  { id: 2, label: "AI 도구 선택" },
-  { id: 3, label: "스타터 규칙" },
-  { id: 4, label: "첫 설계 프롬프트" },
+  { id: 1, label: "실행 환경" },
+  { id: 2, label: "비용과 배포" },
+  { id: 3, label: "AI 도구 선택" },
+  { id: 4, label: "스타터 규칙" },
+  { id: 5, label: "첫 설계 프롬프트" },
 ] as const;
 
 function getSavedTool(): AiTool | null {
@@ -82,11 +83,11 @@ function ScratchBody({ goal }: { goal: string }) {
     setStarterOverride(null);
   }
 
-  const canNext = step === 1 ? cost !== null : step === 2 ? tool !== null : true;
-  const nextHint = step === 1 ? "비용·배포 기준을 골라 주세요" : step === 2 ? "AI 도구를 골라 주세요" : undefined;
+  const canNext = step === 2 ? cost !== null : step === 3 ? tool !== null : true;
+  const nextHint = step === 2 ? "비용과 배포를 골라 주세요" : step === 3 ? "AI 도구를 골라 주세요" : undefined;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-3xl px-4 pb-10 pt-4 sm:py-8">
       <Link
         href={exploreHref(goal)}
         className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink"
@@ -94,14 +95,14 @@ function ScratchBody({ goal }: { goal: string }) {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         갈래 선택으로
       </Link>
-      <h1 className="mt-1 text-[28px] font-semibold tracking-tight">AI로 새로 만들기</h1>
-      <p className="mt-2 line-clamp-2 text-sm leading-7 text-body" data-testid="scratch-goal">
+      <h1 className="text-[24px] font-semibold tracking-tight sm:mt-1 sm:text-[28px]">AI로 새로 만들기</h1>
+      <p className="mt-1 line-clamp-1 text-sm leading-6 text-muted sm:mt-2 sm:line-clamp-2" data-testid="scratch-goal">
         {goal}
       </p>
 
       <WizardProgress steps={STEPS} current={step} />
 
-      <section className="mt-5 rounded-[10px] border border-line bg-card p-5 sm:p-6">
+      <section className="mt-4 rounded-[10px] border border-line bg-card p-4 sm:mt-5 sm:p-6">
         {step === 1 ? (
           <div>
             <h2 className="text-lg font-semibold">어디서 돌릴까요?</h2>
@@ -117,7 +118,12 @@ function ScratchBody({ goal }: { goal: string }) {
                 />
               ))}
             </div>
-            <h2 className="mt-7 text-lg font-semibold">비용과 배포는요?</h2>
+          </div>
+        ) : null}
+
+        {step === 2 ? (
+          <div>
+            <h2 className="text-lg font-semibold">비용과 배포는요?</h2>
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="비용과 배포">
               {SCRATCH_COST_OPTIONS.map((item) => (
                 <ChoiceButton
@@ -130,17 +136,17 @@ function ScratchBody({ goal }: { goal: string }) {
                 />
               ))}
             </div>
-            <div className="mt-6 rounded-lg border border-line bg-elevated p-4" aria-live="polite">
-              <p className="text-xs text-muted">이 조합의 추천 스택</p>
-              <p className="mt-1 text-base font-semibold" data-testid="scratch-plan-stack">
-                {plan.stackLabel}
+            <div className="mt-3 rounded-lg border border-line-soft bg-elevated px-4 py-3" aria-live="polite">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-[15px] font-semibold">
+                <span className="text-xs font-normal text-muted">추천 스택</span>
+                <span data-testid="scratch-plan-stack">{plan.stackLabel}</span>
               </p>
-              {cost ? <p className="mt-2 text-sm leading-6 text-body">{plan.deployKo}</p> : null}
+              {cost ? <p className="mt-1 text-xs leading-5 text-muted">{plan.deployKo}</p> : null}
             </div>
           </div>
         ) : null}
 
-        {step === 2 ? (
+        {step === 3 ? (
           <div>
             <h2 className="text-lg font-semibold">어떤 AI 도구를 쓰나요?</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
@@ -160,7 +166,7 @@ function ScratchBody({ goal }: { goal: string }) {
           </div>
         ) : null}
 
-        {step === 3 ? (
+        {step === 4 ? (
           <div>
             <h2 className="text-lg font-semibold">스타터 규칙 파일</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
@@ -215,7 +221,7 @@ function ScratchBody({ goal }: { goal: string }) {
           </div>
         ) : null}
 
-        {step === 4 ? (
+        {step === 5 ? (
           <div>
             <h2 className="text-lg font-semibold">첫 설계 프롬프트</h2>
             <p className="mt-2 text-sm leading-6 text-muted">

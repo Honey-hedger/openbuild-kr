@@ -10,7 +10,7 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/explore?q=…`에서 "이미 있는 오픈소스 써서 만들기"와 "AI로 처음부터 새로 만들기" 두 카드 중 하나를 고릅니다. 오픈소스를 고르면 `/explore/repos?q=…`에서 로컬 카탈로그 Top 3를 먼저 보여 주고 `POST /api/recommend` 결과로 바꿉니다. 이 API는 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
 - `/repo/[owner]/[name]`에서 카탈로그 소개와 `POST /api/repo-detail` 실시간 README 분석을 봅니다. 추천이 돌려준 공개 `owner/name`도 같습니다.
 - `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치·환경 준비, 스타터 규칙 복사, 내 목적에 맞게 고치는 첫 프롬프트 복사를 한 단계씩 진행합니다.
-- `/scratch?q=…`에서 실행 환경·비용, AI 도구, MVP 폴더 구조와 보안 원칙이 담긴 스타터 규칙, 첫 설계 프롬프트를 한 단계씩 고릅니다.
+- `/scratch?q=…`에서 실행 환경, 비용과 배포, AI 도구, MVP 폴더 구조와 보안 원칙이 담긴 스타터 규칙, 첫 설계 프롬프트를 한 단계씩 고릅니다.
 - `/store`에서 60개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러봅니다.
 - 키가 없거나 GitHub가 한도에 걸리면, 문서·금융·영상·자동화·에이전트·노트에 걸친 60개 실제 저장소 목록으로 고릅니다.
 - `/error-119`에서 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 로그는 서버로 보내지 않습니다.
@@ -22,7 +22,7 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/explore?q=…` offers exactly two equal choices: reuse open source, or build from scratch with AI. The first leads to `/explore/repos?q=…`, which shows the local catalog top three and then the `POST /api/recommend` result (Korean request → English keywords → GitHub REST Search API; `GITHUB_TOKEN` is optional).
 - `/repo/[owner]/[name]` shows catalog notes plus a live README analysis from `POST /api/repo-detail`, including public repos returned by recommend.
 - `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare the environment and install commands, copy a starter rule file, then copy a first prompt that adapts the repo to your goal.
-- `/scratch?q=…` is a 4-step wizard: environment and cost, AI tool, a starter rule file with folder layout and security basics, then a first design prompt.
+- `/scratch?q=…` is a 5-step wizard: environment, cost and deployment, AI tool, a starter rule file with folder layout and security basics, then a first design prompt.
 - `/store` browses all 60 verified repositories by category, difficulty, sort, and search.
 - With no keys, or when GitHub rate-limits, a built-in catalog of 60 real repositories covers docs, finance, video, automation, agents, and notes.
 - `/error-119` matches a pasted log against known beginner errors, then builds a debugging prompt in the browser. The log is not uploaded.

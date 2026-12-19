@@ -11,7 +11,7 @@ export function WizardProgress({
   const active = steps.find((item) => item.id === current);
   const percent = Math.round((current / steps.length) * 100);
   return (
-    <div className="mt-6" data-testid="wizard-progress">
+    <div className="mt-4 sm:mt-6" data-testid="wizard-progress">
       <p className="flex items-baseline justify-between gap-3 text-sm" aria-live="polite">
         <span className="text-body">{active?.label}</span>
         <span className="tabular-nums text-muted">
@@ -129,14 +129,14 @@ export function ChoiceButton({
     <button
       type="button"
       data-testid={testId}
-      className={`ghost-btn flex min-h-11 w-full flex-col items-start rounded-lg border px-4 py-3 text-left ${
+      className={`ghost-btn flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-left sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:py-3 ${
         selected ? "border-line-strong bg-elevated text-ink" : "border-line text-body"
       }`}
       aria-pressed={selected}
       onClick={onClick}
     >
-      <span className="text-sm font-medium">{label}</span>
-      {hint ? <span className="mt-0.5 text-xs text-muted">{hint}</span> : null}
+      <span className="shrink-0 text-sm font-medium">{label}</span>
+      {hint ? <span className="min-w-0 text-right text-xs text-muted sm:mt-0.5 sm:text-left">{hint}</span> : null}
     </button>
   );
 }
