@@ -284,7 +284,7 @@ test("origin and content type checks reject cross-site posts", async () => {
 });
 
 test("curated datasets stay wired and tool-neutral", () => {
-  assert.equal(ERROR_PATTERNS.length, 20);
+  assert.equal(ERROR_PATTERNS.length, 40);
   assert.equal(KEYWORD_DICTIONARY.length, 30);
   assert.deepEqual(
     ORDERED_AI_TOOL_TEMPLATES.map((template) => template.id),
@@ -337,10 +337,10 @@ test("matched errors keep the pasted log and the selected tool", () => {
 });
 
 test("catalog has one hundred verified public repos with Korean card fields", () => {
-  assert.equal(SEED_REPOS.length, 100);
-  assert.equal(GALLERY_CARDS.length, 100);
+  assert.equal(SEED_REPOS.length, 215);
+  assert.equal(GALLERY_CARDS.length, 215);
   const names = new Set(SEED_REPOS.map((repo) => repo.fullName.toLowerCase()));
-  assert.equal(names.size, 100, "no duplicate full_name");
+  assert.equal(names.size, 215, "no duplicate full_name");
   for (const repo of SEED_REPOS) {
     assert.equal(isSafeRepoName(repo.fullName), true);
     assert.ok(repo.headlineKo.length > 8);
@@ -387,7 +387,7 @@ Requires Python 3.11 and a .env key.
 
 test("store search filters the catalog and repo routes stay safe", () => {
   const all = searchStore({ query: "", category: "all", difficulty: "all", sort: "popular" });
-  assert.equal(all.length, 100);
+  assert.equal(all.length, 215);
   for (const shelf of ["pdf", "media", "finance", "automation", "agent", "productivity", "site", "selfhost"] as const) {
     assert.ok(searchStore({ query: "", category: shelf, difficulty: "all", sort: "popular" }).length >= 3, shelf);
   }
@@ -655,7 +655,7 @@ test("sitemap, robots and page metadata point at the public site", () => {
   const urls = entries.map((entry) => entry.url);
   for (const path of ["/", "/store", "/error-119"]) assert.ok(urls.includes(`${SITE_URL}${path}`), path);
   const repoUrls = urls.filter((url) => url.startsWith(`${SITE_URL}/repo/`));
-  assert.equal(repoUrls.length, 100);
+  assert.equal(repoUrls.length, 215);
   assert.ok(urls.every((url) => url.startsWith(SITE_URL) && !url.includes("..")));
   assert.equal(new Set(urls).size, urls.length);
 

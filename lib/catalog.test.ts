@@ -15,11 +15,12 @@ import {
   sqlText,
 } from "./catalog-rows";
 import { parseGithubMeta, planSync, rateLimitWaitMs, searchPauseMs, searchQueriesFor } from "./catalog-sync";
-import { ERROR_PATTERNS } from "./error-patterns";
+import { ERROR_CATEGORIES, ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
 import { GALLERY_CARDS } from "./gallery";
 import { isSafeRepoName } from "./github-name";
 import { SEED_REPOS } from "./seed-catalog";
 import { MORE_SEED_INPUTS } from "./seed-more";
+import { WIDE_SEED_INPUTS } from "./seed-wide";
 import { createSupabaseAdmin } from "./supabase";
 import { AI_TOOL_LABEL, AI_TOOLS } from "./types";
 
@@ -45,8 +46,66 @@ test("forty added repos are new, safe, and spread across the beginner domains", 
   for (const shelf of SHELVES) assert.ok((shelves.get(shelf) ?? 0) >= 3, `${shelf} has at least three repos`);
 });
 
+test("wide catalog adds 115 new, verified-shape repos and keeps every shelf even", () => {
+  assert.equal(WIDE_SEED_INPUTS.length, 115);
+  const before = new Set([...SEED_REPOS.slice(0, 100)].map((repo) => repo.fullName.toLowerCase()));
+  const seen = new Set<string>();
+  for (const input of WIDE_SEED_INPUTS) {
+    const key = input.fullName.toLowerCase();
+    assert.ok(isSafeRepoName(input.fullName), input.fullName);
+    assert.equal(before.has(key), false, `duplicate ${input.fullName}`);
+    assert.equal(seen.has(key), false, `listed twice ${input.fullName}`);
+    seen.add(key);
+    assert.ok(input.stars > 300, `${input.fullName} has a real community`);
+    assert.ok(input.pushedAt >= "2026-06-01", `${input.fullName} was pushed in the last six months`);
+    assert.ok(input.description.length > 5, input.fullName);
+    assert.ok(input.install.length > 0 && input.run.length > 0, input.fullName);
+    assert.ok(input.headlineKo.length > 8 && input.watchoutKo.length > 8 && input.useCaseKo.length > 8, input.fullName);
+    assert.doesNotMatch([...input.install, ...input.run].join("\n"), /(ghp_|sk-|xox[bp]-|AKIA)[A-Za-z0-9]/);
+  }
+  const counts = new Map<string, number>();
+  for (const row of curatedRows()) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+  for (const shelf of SHELVES) {
+    const count = counts.get(shelf) ?? 0;
+    assert.ok(count >= 20 && count <= 32, `${shelf} has ${count} repos`);
+  }
+});
+
+test("error patterns cover 35-40 beginner errors in known families", () => {
+  assert.ok(ERROR_PATTERNS.length >= 35 && ERROR_PATTERNS.length <= 40);
+  const families = new Set<string>(ERROR_CATEGORIES.map((category) => category.id));
+  const used = new Map<string, number>();
+  for (const pattern of ERROR_PATTERNS) {
+    assert.ok(families.has(pattern.category), `${pattern.id} has a known category`);
+    used.set(pattern.category, (used.get(pattern.category) ?? 0) + 1);
+    assert.match(pattern.aiFixPromptKo, /\{\{error\}\}/, pattern.id);
+  }
+  for (const family of families) assert.ok((used.get(family) ?? 0) >= 2, `${family} has at least two patterns`);
+  assert.equal(new Set(ERROR_PATTERNS.map((pattern) => pattern.id)).size, ERROR_PATTERNS.length);
+  for (const row of errorPatternRows()) assert.ok(families.has(row.category), row.id);
+
+  const cases: Array<[string, string]> = [
+    ["remote: Support for password authentication was removed on August 13, 2021.", "git-auth-failed"],
+    ["git@github.com: Permission denied (publickey).", "git-publickey"],
+    ["! [rejected] main -> main (fetch first)\nerror: failed to push some refs", "git-push-rejected"],
+    ["fatal: not a git repository (or any of the parent directories): .git", "git-not-a-repo"],
+    ["Error: Cannot find module 'express'", "node-cannot-find-module"],
+    ["SyntaxError: Cannot use import statement outside a module", "node-esm-import"],
+    ["/usr/bin/python3: No module named pip", "pip-not-found"],
+    ["IndentationError: unexpected indent", "python-indentation"],
+    ["permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock", "docker-permission-denied"],
+    ["docker-compose: command not found", "docker-compose-not-found"],
+    ['WARN[0000] The "DB_PASSWORD" variable is not set. Defaulting to a blank string.', "env-variable-not-set"],
+    ["Error code: 429 - Rate limit reached for requests", "api-rate-limit"],
+    ["connect ECONNREFUSED 127.0.0.1:5432", "connection-refused"],
+    ["OSError: [Errno 28] No space left on device", "disk-full"],
+    ["Error: listen EADDRINUSE: address already in use :::3000", "port-in-use"],
+  ];
+  for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
+});
+
 test("catalog copy stays neutral about AI tools", () => {
-  const text = JSON.stringify(MORE_SEED_INPUTS);
+  const text = JSON.stringify([...MORE_SEED_INPUTS, ...WIDE_SEED_INPUTS, ...ERROR_PATTERNS]);
   for (const tool of AI_TOOLS) {
     const label = AI_TOOL_LABEL[tool];
     assert.doesNotMatch(text, new RegExp(`${label}[^"]{0,12}(추천|최고|가장 좋)`), label);
@@ -56,8 +115,8 @@ test("catalog copy stays neutral about AI tools", () => {
 
 test("curated rows match the database constraints", () => {
   const rows = curatedRows();
-  assert.equal(rows.length, 100);
-  assert.equal(new Set(rows.map((row) => row.full_name.toLowerCase())).size, 100);
+  assert.equal(rows.length, 215);
+  assert.equal(new Set(rows.map((row) => row.full_name.toLowerCase())).size, 215);
   for (const row of rows) {
     assert.equal(row.full_name, `${row.owner}/${row.name}`);
     assert.equal(row.url, `https://github.com/${row.full_name}`);
@@ -100,7 +159,7 @@ test("seed.sql is generated, quoted safely, idempotent, and up to date", () => {
   assert.match(sql, /on conflict \(full_name\) do update set/);
   assert.match(sql, /on conflict \(id\) do update set/);
   assert.match(sql, /stars = greatest\(public\.curated_repos\.stars, excluded\.stars\)/);
-  assert.equal((sql.match(/^\('/gm) ?? []).length, 100 + ERROR_PATTERNS.length);
+  assert.equal((sql.match(/^\('/gm) ?? []).length, 215 + ERROR_PATTERNS.length);
   // Only public catalog data: no personal or secret fields.
   assert.doesNotMatch(sql, /(ghp_|github_pat_|service_role|@gmail\.com|sk-[A-Za-z0-9]{10})/);
 });
@@ -164,12 +223,12 @@ async function quietly<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-test("catalog falls back to the static 100 without a database, on errors, and on an empty table", async () => {
+test("catalog falls back to the static 215 without a database, on errors, and on an empty table", async () => {
   resetCatalogDbPause();
   const none = await loadCatalog({ client: null });
   assert.equal(none.source, "static");
   assert.equal(none.cards, GALLERY_CARDS);
-  assert.equal(none.cards.length, 100);
+  assert.equal(none.cards.length, 215);
 
   const empty = fakeDb(() => Response.json([]));
   const emptyResult = await loadCatalog({ client: empty.client, cache: createMemoryCache() });
@@ -200,9 +259,9 @@ test("catalog falls back to the static 100 without a database, on errors, and on
 test("github sync plans batched searches and reports missing, private and archived repos", () => {
   const names = SEED_REPOS.map((repo) => repo.fullName);
   const queries = searchQueriesFor([...names, "../bad"]);
-  assert.ok(queries.length >= 15 && queries.length <= 20);
+  assert.ok(queries.length >= 31 && queries.length <= 60, `${queries.length} queries`);
   assert.ok(queries.every((query) => query.length <= 240 && query.split(" ").length <= 7));
-  assert.equal(queries.join(" ").split(" ").length, 100, "unsafe names dropped");
+  assert.equal(queries.join(" ").split(" ").length, 215, "unsafe names dropped");
 
   const meta = parseGithubMeta({
     full_name: "JSVine/PDFPlumber",

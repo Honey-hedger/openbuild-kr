@@ -143,7 +143,7 @@ export function toErrorPatternRow(pattern: ErrorPattern): ErrorPatternRow {
   const keywords = pattern.matchKeywords.map((keyword) => keyword.trim()).filter(Boolean);
   return {
     id: pattern.id,
-    category: errorCategoryOf(pattern.id),
+    category: pattern.category || errorCategoryOf(pattern.id),
     title_ko: pattern.titleKo,
     pattern: keywords.join("\n"),
     match_keywords: keywords,

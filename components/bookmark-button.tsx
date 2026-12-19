@@ -31,7 +31,7 @@ export function BookmarkButton({
       title={saved ? "저장함에서 빼기" : "저장함에 담기"}
       className={`bookmark-btn inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
         bordered ? "border border-line" : ""
-      } ${saved ? "text-ink" : "text-ash"} ${className}`}
+      } ${saved ? "bg-select-bg text-select" : "text-ash"} ${className}`}
       onClick={() => {
         if (toggleBookmark(fullName)) trackRepoEvent(fullName, "bookmark");
       }}

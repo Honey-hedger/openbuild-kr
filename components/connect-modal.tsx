@@ -1,5 +1,6 @@
 "use client";
 
+import { ChipCheck, choiceClass } from "./choice";
 import { useId, useRef, useState } from "react";
 import { useModal } from "@/components/use-modal";
 import { clearAllUserState, readLlm, writeLlm } from "@/lib/storage";
@@ -99,9 +100,7 @@ function ConnectDialog({
               return (
                 <label
                   key={id}
-                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm whitespace-nowrap ${
-                    selected ? "border-line-strong bg-elevated text-ink" : "border-line bg-surface text-body"
-                  }`}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ${choiceClass(selected)}`}
                 >
                   <input
                     className="sr-only"
@@ -111,6 +110,7 @@ function ConnectDialog({
                     checked={selected}
                     onChange={() => setProvider(id)}
                   />
+                  <ChipCheck selected={selected} />
                   {LLM_PROVIDER_LABEL[id]}
                 </label>
               );
@@ -133,7 +133,7 @@ function ConnectDialog({
         <label className="mt-4 flex cursor-pointer items-start gap-3 py-1 text-sm">
           <input
             data-testid="remember-browser"
-            className="mt-0.5 h-5 w-5 shrink-0"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-select"
             type="checkbox"
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}

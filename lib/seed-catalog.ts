@@ -1,6 +1,7 @@
 import promptRows from "../data/curated-step-prompts.json";
 import { EXTRA_SEED_INPUTS } from "./seed-extra";
 import { MORE_SEED_INPUTS } from "./seed-more";
+import { WIDE_SEED_INPUTS } from "./seed-wide";
 import type { Category, Difficulty, GalleryCategory, RepoForm, StepPrompts } from "./types";
 
 export type SeedRepo = {
@@ -1044,6 +1045,7 @@ export const SEED_REPOS: SeedRepo[] = [
   ...BASE_SEED_REPOS,
   ...EXTRA_SEED_INPUTS.map((input) => seed(input)),
   ...MORE_SEED_INPUTS.map((input) => seed(input)),
+  ...WIDE_SEED_INPUTS.map((input) => seed(input)),
 ];
 
 export function seedByName(fullName: string): SeedRepo | undefined {
