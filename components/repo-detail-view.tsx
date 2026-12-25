@@ -1,10 +1,11 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { CopyButton } from "@/components/copy-button";
+import { TermNotes } from "@/components/term-notes";
 import { RepoInterest } from "@/components/repo-interest";
 import { OriginCrumb, StartGuideLink } from "@/components/goal-links";
 import { formatDate, formatStars } from "@/lib/format";
@@ -174,6 +175,9 @@ export function RepoDetailView({
                         </span>
                       ))}
                     </dd>
+                    <dd>
+                      <TermNotes texts={catalog.prerequisites} />
+                    </dd>
                   </div>
                 ) : null}
               </dl>
@@ -239,9 +243,27 @@ export function RepoDetailView({
                 ) : null}
                 <div>
                   <h3 className="text-sm font-medium">README 발췌</h3>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">
-                    {detail.parsed.excerpt || "README 본문을 가져오지 못했습니다. GitHub 링크에서 확인하세요."}
-                  </p>
+                  {detail.parsed.excerpt && !/[가-힣]/.test(detail.parsed.excerpt) ? (
+                    <>
+                      <p className="mt-2 text-sm leading-6 text-muted">
+                        이 저장소의 설명서(README)는 한국어가 아니에요. 아래 요약 프롬프트를 쓰던 AI에 붙여 넣으면 한국어로 볼 수
+                        있어요.
+                      </p>
+                      <details className="group mt-2 rounded-lg border border-line" data-testid="readme-original">
+                        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-4 text-sm text-body">
+        원문 보기
+        <ChevronDown className="h-4 w-4 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+                        <p className="whitespace-pre-wrap break-words border-t border-line px-4 py-3 text-sm leading-7 text-muted">
+                          {detail.parsed.excerpt}
+                        </p>
+                      </details>
+                    </>
+                  ) : (
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-muted">
+                      {detail.parsed.excerpt || "README 본문을 가져오지 못했습니다. GitHub 링크에서 확인하세요."}
+                    </p>
+                  )}
                 </div>
                 {detail.aiSummary ? (
                   <div className="rounded-lg border border-line p-4">
@@ -294,7 +316,7 @@ export function RepoDetailView({
               <dd className="mt-1">{detail?.language ?? catalog?.language ?? "확인 중"}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">최근 푸시</dt>
+              <dt className="text-xs text-muted">최근 업데이트</dt>
               <dd className="mt-1">{formatDate(detail?.pushedAt ?? catalog?.updatedAt ?? null) ?? "날짜 없음"}</dd>
             </div>
             {catalog?.setupMinutes ? (

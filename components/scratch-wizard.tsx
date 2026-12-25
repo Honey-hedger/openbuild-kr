@@ -6,7 +6,8 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { useWizardSteps } from "@/components/use-wizard-steps";
+import { ChoiceButton, CopiedHint, Error119Cta, ExperiencePicker, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
 import { downloadText } from "@/lib/clipboard";
 import { exploreHref } from "@/lib/flow";
 import {
@@ -21,10 +22,10 @@ import {
   type ScratchCost,
   type ScratchEnv,
 } from "@/lib/scratch-plan";
-import { STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard, wizardStorageKey } from "@/lib/storage";
 import { parseScratchProgress } from "@/lib/wizard-progress";
-import { AI_TOOLS, AI_TOOL_LABEL, type AiTool } from "@/lib/types";
+import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type ExperienceChoice } from "@/lib/types";
 
 const STEPS = [
   { id: 1, label: "실행 환경" },
@@ -60,6 +61,7 @@ function ScratchBody({ goal }: { goal: string }) {
   const [cost, setCost] = useState<ScratchCost | null>(() => restored?.cost ?? null);
   const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
   const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
+  const [experience, setExperience] = useState<ExperienceChoice>(() => restored?.experience ?? "none");
   const [hint, setHint] = useState<string | null>(null);
   const tool = pickedTool ?? savedTool;
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
@@ -67,18 +69,29 @@ function ScratchBody({ goal }: { goal: string }) {
 
   const plan = useMemo(() => buildScratchPlan(goal, env, cost ?? "free-local"), [goal, env, cost]);
   const starterText = useMemo(() => buildScratchStarter(plan, starter), [plan, starter]);
-  const prompt = useMemo(() => (tool ? buildScratchPrompt(plan, tool) : ""), [plan, tool]);
+  const prompt = useMemo(() => (tool ? buildScratchPrompt(plan, tool, experience) : ""), [plan, tool, experience]);
 
   useEffect(() => {
     if (goal.length < 2) return;
-    writeWizard("scratch", goal, { step, env, cost, tool: pickedTool, starter: starterOverride });
-  }, [goal, step, env, cost, pickedTool, starterOverride]);
+    writeWizard("scratch", goal, { step, env, cost, tool: pickedTool, starter: starterOverride, experience });
+  }, [goal, step, env, cost, pickedTool, starterOverride, experience]);
+
+  const steps = useWizardSteps({
+    id: wizardStorageKey("scratch", goal),
+    step,
+    reachable: cost === null ? 2 : tool ? STEPS.length : 3,
+    onStep(next) {
+      setHint(null);
+      setStep(next);
+    },
+  });
 
   function restart() {
     clearWizard("scratch", goal);
     setResumed(false);
     setHint(null);
-    setStep(1);
+    steps.restart();
+    setExperience("none");
     setEnv(inferScratchEnv(goal));
     setCost(null);
     setPickedTool(null);
@@ -187,6 +200,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 />
               ))}
             </div>
+            <ExperiencePicker value={experience} onChange={setExperience} />
           </div>
         ) : null}
 
@@ -197,6 +211,7 @@ function ScratchBody({ goal }: { goal: string }) {
               MVP 폴더 구조와 보안 기본 원칙이 들어 있습니다.
               {tool ? ` ${AI_TOOL_LABEL[tool]}에 맞춰 ${starterMeta.filename}을 골라 두었어요.` : ""} 다른 형식으로 바꿀 수
               있습니다.
+              {isChatTool(tool) ? " 이 도구는 채팅에 먼저 붙여 넣으면 됩니다." : ""}
             </p>
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="규칙 파일 형식">
               {STARTER_KINDS.map((item) => (
@@ -223,9 +238,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 text={starterText}
                 label={`${starterMeta.filename} 복사`}
                 onCopied={() =>
-                  setHint(
-                    `복사했어요. 이제 프로젝트 폴더에 ${starterMeta.filename} 파일로 붙여넣으세요.`,
-                  )
+                  setHint(starterHint(tool, starterMeta.filename, "copy"))
                 }
               />
               <button
@@ -233,7 +246,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
                 onClick={() => {
                   downloadText(starterMeta.filename, starterText);
-                  setHint(`내려받았어요. ${starterMeta.filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`);
+                  setHint(starterHint(tool, starterMeta.filename, "download"));
                 }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
@@ -265,7 +278,7 @@ function ScratchBody({ goal }: { goal: string }) {
               />
             </div>
             <CopiedHint text={hint} />
-            <Error119Cta />
+            <Error119Cta goal={goal} />
           </div>
         ) : null}
       </section>
@@ -275,14 +288,8 @@ function ScratchBody({ goal }: { goal: string }) {
         last={STEPS.length}
         canNext={canNext}
         nextHint={nextHint}
-        onPrev={() => {
-          setHint(null);
-          setStep((value) => Math.max(1, value - 1));
-        }}
-        onNext={() => {
-          setHint(null);
-          setStep((value) => Math.min(STEPS.length, value + 1));
-        }}
+        onPrev={steps.prev}
+        onNext={() => steps.next(STEPS.length)}
       />
     </main>
   );

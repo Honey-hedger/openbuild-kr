@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ChoiceMark, choiceClass } from "./choice";
+import { ChipCheck, ChoiceMark, choiceClass } from "./choice";
 import { ArrowRight, Check, LifeBuoy, RotateCcw } from "lucide-react";
+import { errorHelpHref } from "@/lib/flow";
+import { EXPERIENCE_CHOICES, type ExperienceChoice } from "@/lib/types";
 
 export function WizardProgress({
   steps,
@@ -94,10 +96,40 @@ export function WizardNav({
   );
 }
 
-export function Error119Cta() {
+/** Second question on the AI tool step. It only changes how the prompts talk to you. */
+export function ExperiencePicker({
+  value,
+  onChange,
+}: {
+  value: ExperienceChoice;
+  onChange: (value: ExperienceChoice) => void;
+}) {
+  return (
+    <>
+      <h3 className="mt-6 text-sm font-medium">코딩은 해 봤나요?</h3>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="코딩 경험">
+        {EXPERIENCE_CHOICES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-testid={`experience-${item.id}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(value === item.id)}`}
+            aria-pressed={value === item.id}
+            onClick={() => onChange(item.id)}
+          >
+            <ChipCheck selected={value === item.id} />
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function Error119Cta({ repo, goal }: { repo?: string; goal?: string }) {
   return (
     <Link
-      href="/error-119"
+      href={errorHelpHref({ repo, goal })}
       data-testid="error-119-cta"
       className="ghost-btn mt-6 flex min-h-14 items-center gap-3 rounded-[10px] border border-line bg-elevated px-4 py-3"
     >

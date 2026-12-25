@@ -27,6 +27,24 @@ const REQUIREMENT_PATTERNS: Array<[RegExp, string]> = [
   [/\.env\b|\bapi[_-]?key\b|\bOPENAI_API_KEY\b|\bHF_TOKEN\b/i, ".env 키"],
 ];
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " ", middot: "·", mdash: "—", copy: "©" };
+
+/** Tables, link definitions and badge rows turn into broken fragments once the markup is gone. */
+function isProse(line: string): boolean {
+  const text = line.trim();
+  if (!text) return true;
+  if (/^\|.*\|$/.test(text) || /^\[[^\]]+]:\s*\S+/.test(text) || /^https?:\/\/\S+$/.test(text)) return false;
+  return /[\p{L}\p{N}]/u.test(text);
+}
+
+/** Ends at a sentence or line break instead of in the middle of a word. */
+function cutAtSentence(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const head = text.slice(0, limit);
+  const end = Math.max(head.lastIndexOf(". ") + 1, head.lastIndexOf("\n"));
+  return `${head.slice(0, end > limit / 2 ? end : limit).trimEnd()} …`;
+}
+
 function stripMarkup(markdown: string): string {
   return markdown
     .replace(/<!--[\s\S]*?-->/g, " ")
@@ -34,11 +52,17 @@ function stripMarkup(markdown: string): string {
     .replace(/`([^`]+)`/g, "$1")
     .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)]\[[^\]]*]/g, "$1")
     .replace(/<\/?[^>]+>/g, " ")
     .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*>\s?/gm, "")
     .replace(/[*_~]{1,3}/g, "")
     .replace(/^\s*[-*+]\s+/gm, "")
     .replace(/\r/g, "")
+    .split("\n")
+    .filter(isProse)
+    .join("\n")
+    .replace(/&(amp|lt|gt|quot|nbsp|middot|mdash|copy);/g, (_, name: string) => ENTITIES[name])
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -74,11 +98,10 @@ export function parseReadme(markdown: string): RepoDetailParsed {
     if (pattern.test(source)) requirements.push(label);
   }
 
-  const excerpt = stripMarkup(source)
+  const excerpt = cutAtSentence(stripMarkup(source)
     .split("\n")
     .filter((line) => !/^(table of contents|contents|목차)$/i.test(line.trim()))
-    .join("\n")
-    .slice(0, 900);
+    .join("\n"), 900);
   return {
     commands: unique(commands).slice(0, 8),
     requirements: unique(requirements),

@@ -52,7 +52,7 @@ export function more(input: MoreInput): ExtraSeedInput {
 
 export const DESKTOP = ["공식 사이트 또는 GitHub Releases에서 내 OS용 설치 파일 받기"];
 export const DOCKER_CHECK = ["docker --version", "docker compose version"];
-const NO_SPDX = "GitHub API가 SPDX 라이선스를 주지 않았습니다. 저장소의 LICENSE 파일을 확인하세요.";
+const NO_SPDX = "라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다. 저장소의 LICENSE 파일을 확인하세요.";
 
 export const MORE_SEED_INPUTS: ExtraSeedInput[] = [
   // ── PDF·문서 ─────────────────────────────────────────────

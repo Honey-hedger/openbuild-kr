@@ -1,10 +1,14 @@
 "use client";
 
 import { ChipCheck, choiceClass } from "./choice";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { ERROR_CATEGORIES, matchErrorPattern, type ErrorCategory, type ErrorPattern } from "@/lib/error-patterns";
+import { isSafeRepoName, publicRepoUrl } from "@/lib/github-name";
 import { buildErrorPrompt } from "@/lib/guide";
+import { cleanGoal } from "@/lib/scratch-plan";
 import { getAiToolServerSnapshot, getAiToolSnapshot, subscribeAiTool, writeAiTool } from "@/lib/storage";
 import { AI_TOOLS, AI_TOOL_LABEL, type GuideContext, type ProjectCard } from "@/lib/types";
 
@@ -35,12 +39,49 @@ const CONTEXT: GuideContext = {
   ops: "free-local",
 };
 
+/** What the visitor was working on when they opened this page from a guide. */
+type HelpContext = { repo: string | null; goal: string };
+const NO_CONTEXT: HelpContext = { repo: null, goal: "" };
+
+function projectFor({ repo, goal }: HelpContext): ProjectCard {
+  if (!repo && !goal) return FALLBACK_PROJECT;
+  return {
+    ...FALLBACK_PROJECT,
+    kind: repo ? "repo" : "scratch",
+    id: repo ?? FALLBACK_PROJECT.id,
+    title: repo ?? "새로 만드는 프로젝트",
+    url: repo ? publicRepoUrl(repo) : null,
+    prerequisites: [],
+    stack: [],
+    files: [],
+    note: repo ? "설치와 실행 방법은 이 저장소의 현재 README를 기준으로 해라." : "처음부터 새로 만드는 작은 프로젝트다.",
+  };
+}
+
+/** Reads `?repo=` and `?q=` in the browser. The page itself stays prerendered. */
+export function Error119WithContext({ patterns }: { patterns: ErrorPattern[] }) {
+  const params = useSearchParams();
+  const repo = params.get("repo");
+  return (
+    <Error119Page
+      patterns={patterns}
+      context={{ repo: repo && isSafeRepoName(repo) ? repo : null, goal: cleanGoal(params.get("q")) }}
+    />
+  );
+}
+
 /**
  * `patterns` comes from the server (Supabase rows, or the static 40 when the database is off).
  * The pasted log stays in this component: it is matched and turned into a prompt in the browser,
  * and never sent to the server.
  */
-export function Error119Page({ patterns: allPatterns }: { patterns: ErrorPattern[] }) {
+export function Error119Page({
+  patterns: allPatterns,
+  context = NO_CONTEXT,
+}: {
+  patterns: ErrorPattern[];
+  context?: HelpContext;
+}) {
   const tool = useSyncExternalStore(subscribeAiTool, getAiToolSnapshot, getAiToolServerSnapshot);
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState<ErrorCategory | "all">("all");
@@ -49,7 +90,13 @@ export function Error119Page({ patterns: allPatterns }: { patterns: ErrorPattern
   const match = matchErrorPattern(errorText, allPatterns);
   const prompt =
     errorText.trim().length >= 8 || match
-      ? buildErrorPrompt({ tool, project: FALLBACK_PROJECT, context: CONTEXT, error: errorText.trim(), patterns: allPatterns })
+      ? buildErrorPrompt({
+          tool,
+          project: projectFor(context),
+          context: { ...CONTEXT, query: context.goal || (context.repo ? `${context.repo} 실행하기` : CONTEXT.query) },
+          error: errorText.trim(),
+          patterns: allPatterns,
+        })
       : "";
 
   const patterns = useMemo(() => {
@@ -71,6 +118,21 @@ export function Error119Page({ patterns: allPatterns }: { patterns: ErrorPattern
         초보자가 자주 보는 오류 <span className="tabular-nums">{allPatterns.length}</span>가지를 찾고, 로그를 붙이면
         원인과 바로 할 일을 보여 줍니다. 로그는 서버로 보내지 않습니다.
       </p>
+
+      {context.repo || context.goal ? (
+        <div
+          data-testid="error-context"
+          className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-2 text-sm"
+        >
+          <p className="min-w-0 break-words py-1 leading-6 text-body">
+            {[context.repo, context.goal].filter(Boolean).join(" · ")}
+            <span className="block text-xs text-muted">디버깅 프롬프트에 함께 넣어요.</span>
+          </p>
+          <Link href="/error-119" replace scroll={false} className="inline-flex min-h-11 shrink-0 items-center px-2 text-muted hover:text-ink">
+            빼기
+          </Link>
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="AI 도구">
         {AI_TOOLS.map((id) => (

@@ -100,7 +100,8 @@ export type RecommendResponse = {
   scratch: ProjectCard;
 };
 
-export type GuideContext = RecommendInput;
+/** "mobile" exists only in the guides. The recommend API does not take it. */
+export type GuideContext = Omit<RecommendInput, "where"> & { where: Where | "mobile" };
 
 const WHERE_SET = new Set<string>(WHERE_OPTIONS);
 const EXPERIENCE_SET = new Set<string>(EXPERIENCE_OPTIONS);
@@ -135,7 +136,8 @@ export function isAiTool(value: string): value is AiTool {
   return (AI_TOOLS as readonly string[]).includes(value);
 }
 
-export const WHERE_LABEL: Record<Where, string> = {
+export const WHERE_LABEL: Record<Where | "mobile", string> = {
+  mobile: "모바일 (설치는 PC, 사용은 폰)",
   web: "웹",
   pc: "PC",
   server: "서버",
@@ -149,6 +151,18 @@ export const EXPERIENCE_LABEL: Record<Experience, string> = {
   dev: "개발자",
   recommend: "추천대로",
 };
+
+/** Asked once next to the AI tool. "recommend" stays an API value and is not offered here. */
+export const EXPERIENCE_CHOICES = [
+  { id: "none", label: "처음이에요" },
+  { id: "basic", label: "조금 해 봤어요" },
+  { id: "dev", label: "개발자예요" },
+] as const;
+export type ExperienceChoice = (typeof EXPERIENCE_CHOICES)[number]["id"];
+
+export function parseExperienceChoice(value: unknown): ExperienceChoice {
+  return EXPERIENCE_CHOICES.find((item) => item.id === value)?.id ?? "none";
+}
 
 export const OPS_LABEL: Record<Ops, string> = {
   "free-local": "무료 로컬",

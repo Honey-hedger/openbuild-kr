@@ -1,4 +1,4 @@
-import { classifyQuery } from "./classify";
+import { classifyQuery, wantsPdfMerge } from "./classify";
 import { publicRepoUrl } from "./github-name";
 import { scoreRepo } from "./score";
 import { SEED_REPOS, type SeedRepo } from "./seed-catalog";
@@ -116,7 +116,10 @@ export function searchStore(args: {
   if (query.length === 0) return sortCards(filtered, args.sort);
 
   const needle = query.toLowerCase();
-  const textMatched = filtered.filter((card) => storeHaystack(card).includes(needle));
+  // "합치기", "합치고", "병합" are one intent: show every merge tool, not only the exact spelling.
+  const mergeIntent = wantsPdfMerge(query);
+  const isMergeTool = (card: ProjectCard) => SEED_REPOS.some((repo) => repo.fullName === card.id && repo.tags.includes("merge"));
+  const textMatched = filtered.filter((card) => storeHaystack(card).includes(needle) || (mergeIntent && isMergeTool(card)));
   const classified = query.length >= 2 ? classifyQuery(query) : null;
   const matched =
     textMatched.length > 0
@@ -133,17 +136,12 @@ export function searchStore(args: {
           if (classified.tags.some((tag) => tags.includes(tag))) return true;
           return classified.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()));
         });
-  const sorted = sortCards(matched, args.sort);
-  return sorted.sort((a, b) => storeNameRank(a, needle) - storeNameRank(b, needle));
-}
-
-function storeNameRank(card: ProjectCard, needle: string): number {
-  const id = card.id.toLowerCase();
-  const name = id.split("/")[1] ?? id;
-  if (name === needle || id === needle) return 0;
-  if (name.startsWith(needle) || id.startsWith(needle)) return 1;
-  if (name.includes(needle) || id.includes(needle)) return 2;
-  return 3;
+  // The chosen sort decides the order. Only a repo whose exact name was typed is lifted to the top.
+  const isExact = (card: ProjectCard) => {
+    const id = card.id.toLowerCase();
+    return id === needle || id.split("/")[1] === needle;
+  };
+  return sortCards(matched, args.sort).sort((a, b) => Number(isExact(b)) - Number(isExact(a)));
 }
 
 export function filterGallery(args: {

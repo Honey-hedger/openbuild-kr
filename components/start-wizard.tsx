@@ -6,24 +6,53 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { useGoal } from "@/components/goal-links";
-import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { useWizardSteps } from "@/components/use-wizard-steps";
+import { ChoiceButton, CopiedHint, Error119Cta, ExperiencePicker, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { TermNotes } from "@/components/term-notes";
+import { StepList } from "@/components/step-list";
 import { downloadText } from "@/lib/clipboard";
 import { repoGoalHref } from "@/lib/flow";
-import { buildGuide } from "@/lib/guide";
+import { buildGuide, envNoteKo, filesToCreate, type GuideStepId } from "@/lib/guide";
+import { installSteps } from "@/lib/install-steps";
 import { llmRequestHeaders } from "@/lib/llm-headers";
 import { cardFromDetail } from "@/lib/repo-route";
-import { SCRATCH_ENV_OPTIONS, envToWhere, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
-import { buildStarterKit, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { SCRATCH_ENV_OPTIONS, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
+import { buildStarterKit, isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard, wizardStorageKey } from "@/lib/storage";
 import { parseStartProgress } from "@/lib/wizard-progress";
-import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
+import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type ExperienceChoice, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
 
 const STEPS = [
   { id: 1, label: "AI 도구 선택" },
   { id: 2, label: "설치 · 환경 준비" },
   { id: 3, label: "스타터 규칙 복사" },
-  { id: 4, label: "첫 프롬프트 복사" },
+  { id: 4, label: "프롬프트 복사" },
 ] as const;
+
+/** Step 4 hands out one prompt at a time, in the order a first-time user needs them. */
+const STAGES: Array<{ id: GuideStepId; label: string; descriptionKo: string; copyLabel: string; nextKo: string }> = [
+  {
+    id: "prep",
+    label: "1. 설치",
+    descriptionKo: "아직 설치 전이라면 여기서 시작하세요. 준비물 확인과 설치를 도와줍니다.",
+    copyLabel: "설치 프롬프트 복사",
+    nextKo: "설치가 끝나면 ‘2. 첫 실행’을 누르세요.",
+  },
+  {
+    id: "run",
+    label: "2. 첫 실행",
+    descriptionKo: "설치가 끝났다면, 처음 한 번 실행하는 것까지 안내합니다.",
+    copyLabel: "첫 실행 프롬프트 복사",
+    nextKo: "실행에 성공하면 ‘3. 내 목적에 맞게’를 누르세요.",
+  },
+  {
+    id: "tune",
+    label: "3. 내 목적에 맞게",
+    descriptionKo: "한 번 실행에 성공했다면, 위 목적에 맞게 최소 변경으로 고칩니다.",
+    copyLabel: "내 목적 프롬프트 복사",
+    nextKo: "고친 뒤 한 번 더 실행해 보세요.",
+  },
+];
 
 function getSavedTool(): AiTool | null {
   return readAiTool();
@@ -56,8 +85,10 @@ function StartBody({
   const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
   const [env, setEnv] = useState<ScratchEnv>(() => restored?.env ?? "pc");
   const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
+  const [experience, setExperience] = useState<ExperienceChoice>(() => restored?.experience ?? "none");
   const [hint, setHint] = useState<string | null>(null);
   const [goalDraft, setGoalDraft] = useState(() => restored?.goal || goalFromUrl);
+  const [stage, setStage] = useState<GuideStepId>(() => restored?.stage ?? "prep");
   const [detail, setDetail] = useState<RepoDetailResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -66,18 +97,30 @@ function StartBody({
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
 
   useEffect(() => {
-    writeWizard("start", scope, { step, tool: pickedTool, env, starter: starterOverride, goal: goalDraft });
-  }, [scope, step, pickedTool, env, starterOverride, goalDraft]);
+    writeWizard("start", scope, { step, tool: pickedTool, env, starter: starterOverride, experience, goal: goalDraft, stage });
+  }, [scope, step, pickedTool, env, starterOverride, experience, goalDraft, stage]);
+
+  const steps = useWizardSteps({
+    id: wizardStorageKey("start", scope),
+    step,
+    reachable: tool ? STEPS.length : 1,
+    onStep(next) {
+      setHint(null);
+      setStep(next);
+    },
+  });
 
   function restart() {
     clearWizard("start", scope);
     setResumed(false);
     setHint(null);
-    setStep(1);
+    steps.restart();
+    setExperience("none");
     setPickedTool(null);
     setEnv("pc");
     setStarterOverride(null);
     setGoalDraft(goalFromUrl);
+    setStage("prep");
   }
 
   useEffect(() => {
@@ -110,10 +153,11 @@ function StartBody({
   const project = useMemo(() => (detail ? cardFromDetail(detail, catalog) : catalog), [catalog, detail]);
   const goal = goalDraft.trim() || project?.headlineKo || fullName;
 
-  const context: GuideContext = { query: goal, where: envToWhere(env), experience: "none", ops: "free-local" };
-  const guide = project && tool ? buildGuide(project, context, tool) : [];
-  const tunePrompt = guide.find((item) => item.id === "tune")?.prompt ?? "";
-  const prepPrompt = guide.find((item) => item.id === "prep")?.prompt ?? "";
+  const context: GuideContext = { query: goal, where: env, experience, ops: "free-local" };
+  const guide = project && tool ? buildGuide(project, context, tool, { ownGoal: goalDraft.trim().length > 0 }) : [];
+  const stageMeta = STAGES.find((item) => item.id === stage) ?? STAGES[0];
+  const stagePrompt = guide.find((item) => item.id === stage)?.prompt ?? "";
+  const newFiles = project ? filesToCreate(project) : [];
   const starterText = project ? buildStarterKit(project, starter) : "";
   const starterMeta = STARTER_KINDS.find((item) => item.id === starter) ?? STARTER_KINDS[0];
 
@@ -157,13 +201,14 @@ function StartBody({
                 />
               ))}
             </div>
+            <ExperiencePicker value={experience} onChange={setExperience} />
           </div>
         ) : null}
 
         {step === 2 ? (
           <div>
             <h2 className="text-lg font-semibold">설치 · 환경 준비</h2>
-            <h3 className="mt-4 text-sm font-medium">어디서 실행하나요?</h3>
+            <h3 className="mt-4 text-sm font-medium">어디서 쓰고 싶나요?</h3>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="실행 환경">
               {SCRATCH_ENV_OPTIONS.map((item) => (
                 <button
@@ -178,6 +223,11 @@ function StartBody({
                 </button>
               ))}
             </div>
+            {project && env !== "pc" ? (
+              <p data-testid="env-note" className="mt-3 text-sm leading-6 text-muted">
+                {envNoteKo(project, env)}
+              </p>
+            ) : null}
             {loadError && !catalog ? (
               <div className="mt-4">
                 <p className="text-sm text-[#ff6161]" role="alert">
@@ -202,18 +252,17 @@ function StartBody({
                     </li>
                   ))}
                 </ul>
+                <TermNotes texts={project.prerequisites} />
                 <h3 className="mt-5 text-sm font-medium">설치 명령</h3>
-                <ul className="mt-2 space-y-2">
-                  {project.install.map((command) => (
-                    <li
-                      key={command}
-                      className="flex flex-col gap-2 rounded-lg border border-line bg-elevated p-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <code className="min-w-0 overflow-x-auto text-xs leading-5 text-body">{command}</code>
-                      <CopyButton text={command} />
-                    </li>
-                  ))}
-                </ul>
+                <StepList steps={installSteps(project.install, project)} />
+                <h3 className="mt-5 text-sm font-medium">처음 실행</h3>
+                <StepList steps={installSteps(project.run, project)} />
+                {newFiles.length > 0 ? (
+                  <p data-testid="new-file-note" className="mt-4 text-sm leading-6 text-body">
+                    실행할 <code>{newFiles.join(", ")}</code> 파일은 아직 없는 게 정상이에요. 마지막 단계의 ‘2. 첫 실행’
+                    프롬프트로 AI가 만들어 줍니다.
+                  </p>
+                ) : null}
                 {project.note ? <p className="mt-4 text-sm leading-6 text-muted">{project.note}</p> : null}
               </>
             ) : loadError ? null : (
@@ -228,6 +277,7 @@ function StartBody({
             <p className="mt-2 text-sm leading-6 text-muted">
               {tool ? `${AI_TOOL_LABEL[tool]}에 맞춰 ${starterMeta.filename}을 골라 두었어요. ` : ""}다른 형식으로 바꿀 수
               있습니다.
+              {isChatTool(tool) ? " 이 도구는 채팅에 먼저 붙여 넣으면 됩니다." : ""}
             </p>
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="규칙 파일 형식">
               {STARTER_KINDS.map((item) => (
@@ -254,9 +304,7 @@ function StartBody({
                 text={starterText}
                 label={`${starterMeta.filename} 복사`}
                 onCopied={() =>
-                  setHint(
-                    `복사했어요. 이제 프로젝트 폴더에 ${starterMeta.filename} 파일로 붙여넣으세요.`,
-                  )
+                  setHint(starterHint(tool, starterMeta.filename, "copy"))
                 }
               />
               <button
@@ -264,7 +312,7 @@ function StartBody({
                 className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
                 onClick={() => {
                   downloadText(starterMeta.filename, starterText);
-                  setHint(`내려받았어요. ${starterMeta.filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`);
+                  setHint(starterHint(tool, starterMeta.filename, "download"));
                 }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
@@ -277,7 +325,7 @@ function StartBody({
 
         {step === 4 ? (
           <div>
-            <h2 className="text-lg font-semibold">내 목적에 맞게 고치는 첫 프롬프트</h2>
+            <h2 className="text-lg font-semibold">AI에 붙여 넣을 프롬프트</h2>
             <label htmlFor="start-goal" className="mt-4 block text-sm font-medium">
               내 목적
             </label>
@@ -290,42 +338,49 @@ function StartBody({
               placeholder={project?.headlineKo ?? "이 저장소로 하고 싶은 일"}
               onChange={(event) => setGoalDraft(event.target.value)}
             />
+            <h3 className="mt-5 text-sm font-medium">지금 할 일</h3>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="지금 할 일">
+              {STAGES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`stage-${item.id}`}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm ${choiceClass(stage === item.id)}`}
+                  aria-pressed={stage === item.id}
+                  onClick={() => {
+                    setStage(item.id);
+                    setHint(null);
+                  }}
+                >
+                  <ChipCheck selected={stage === item.id} />
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <p className="mt-3 text-sm leading-6 text-muted">
-              {tool
-                ? `${AI_TOOL_LABEL[tool]}에 붙여 넣으면, 돌아가는 저장소를 위 목적에 맞게 최소 변경으로 고칩니다.`
-                : "도구를 먼저 고르세요."}
+              {stage === "run" && newFiles.length > 0
+                ? `실행할 ${newFiles.join(", ")} 파일을 AI가 만들어 주고, 처음 실행하는 것까지 안내합니다.`
+                : stageMeta.descriptionKo}
             </p>
             <pre
               data-testid="first-prompt"
               className="mt-4 max-h-[26rem] overflow-auto whitespace-pre-wrap rounded-lg bg-elevated p-4 font-mono text-xs leading-5 text-body"
             >
-              {tunePrompt}
+              {stagePrompt}
             </pre>
             <div className="mt-4">
               <CopyButton
-                text={tunePrompt}
-                label="첫 프롬프트 복사"
+                key={stage}
+                text={stagePrompt}
+                label={stageMeta.copyLabel}
                 primary
-                onCopied={() => setHint(`복사했어요. 이제 ${tool ? AI_TOOL_LABEL[tool] : "고른 AI 도구"}에 붙여넣으세요.`)}
+                onCopied={() =>
+                  setHint(`복사했어요. 이제 ${tool ? AI_TOOL_LABEL[tool] : "고른 AI 도구"}에 붙여넣으세요. ${stageMeta.nextKo}`)
+                }
               />
             </div>
             <CopiedHint text={hint} />
-            {prepPrompt ? (
-              <details className="mt-5 rounded-lg border border-line">
-                <summary className="flex min-h-11 items-center px-4 text-sm text-body">
-                  아직 설치·첫 실행 전이라면: 설치 프롬프트
-                </summary>
-                <div className="border-t border-line p-4">
-                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated p-3 font-mono text-xs leading-5 text-body">
-                    {prepPrompt}
-                  </pre>
-                  <div className="mt-3">
-                    <CopyButton text={prepPrompt} label="설치 프롬프트 복사" />
-                  </div>
-                </div>
-              </details>
-            ) : null}
-            <Error119Cta />
+            <Error119Cta repo={fullName} goal={goalDraft} />
           </div>
         ) : null}
       </section>
@@ -335,14 +390,8 @@ function StartBody({
         last={STEPS.length}
         canNext={canNext}
         nextHint={step === 1 ? "AI 도구를 골라 주세요" : "설치 정보를 읽는 중입니다"}
-        onPrev={() => {
-          setHint(null);
-          setStep((value) => Math.max(1, value - 1));
-        }}
-        onNext={() => {
-          setHint(null);
-          setStep((value) => Math.min(STEPS.length, value + 1));
-        }}
+        onPrev={steps.prev}
+        onNext={() => steps.next(STEPS.length)}
       />
     </main>
   );

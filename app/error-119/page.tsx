@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/page-meta";
-import { Error119Page } from "@/components/error-119-page";
+import { Suspense } from "react";
+import { Error119Page, Error119WithContext } from "@/components/error-119-page";
 import { getErrorPatterns } from "@/lib/catalog-cache";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,5 +18,9 @@ export default async function Error119Route() {
   // Supabase error_patterns when connected, otherwise the static list. Only the pattern list comes
   // from the server; the visitor's log is matched in the browser and never sent.
   const { patterns } = await getErrorPatterns();
-  return <Error119Page patterns={patterns} />;
+  return (
+    <Suspense fallback={<Error119Page patterns={patterns} />}>
+      <Error119WithContext patterns={patterns} />
+    </Suspense>
+  );
 }
