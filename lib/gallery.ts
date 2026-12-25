@@ -43,7 +43,6 @@ export function seedToCard(repo: SeedRepo): ProjectCard {
     run: repo.run,
     note: repo.note,
     files: repo.files,
-    stepPrompts: repo.stepPrompts,
     headlineKo: repo.headlineKo,
     useCaseKo: repo.useCaseKo,
     prosKo: repo.prosKo,
@@ -107,8 +106,10 @@ export function searchStore(args: {
   category: GalleryCategory;
   difficulty: GalleryDifficulty;
   sort: SortOption;
+  /** The list the store shows (database or static). Defaults to the static catalog. */
+  cards?: readonly ProjectCard[];
 }): ProjectCard[] {
-  const filtered = GALLERY_CARDS.filter(
+  const filtered = (args.cards ?? GALLERY_CARDS).filter(
     (card) => matchesCategory(card, args.category) && matchesDifficulty(card, args.difficulty),
   );
   const query = args.query.trim();
@@ -124,10 +125,12 @@ export function searchStore(args: {
           if (!classified?.matched) return false;
           const haystack = storeHaystack(card);
           const seed = SEED_REPOS.find((repo) => repo.fullName === card.id);
-          if (!seed) return false;
-          if (seed.categories.includes(classified.category)) return true;
-          if (classified.extraCategories.some((category) => seed.categories.includes(category))) return true;
-          if (classified.tags.some((tag) => seed.tags.includes(tag))) return true;
+          // A repo that exists only in the database is matched on its own categories.
+          const categories: readonly string[] = seed?.categories ?? card.categories ?? [];
+          const tags: readonly string[] = seed?.tags ?? [];
+          if (categories.includes(classified.category)) return true;
+          if (classified.extraCategories.some((category) => categories.includes(category))) return true;
+          if (classified.tags.some((tag) => tags.includes(tag))) return true;
           return classified.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()));
         });
   const sorted = sortCards(matched, args.sort);

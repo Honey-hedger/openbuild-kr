@@ -1,5 +1,5 @@
 import { aiToolTemplate } from "./ai-tool-templates";
-import { fillErrorPrompt, matchErrorPattern } from "./error-patterns";
+import { fillErrorPrompt, matchErrorPattern, type ErrorPattern } from "./error-patterns";
 import {
   AI_TOOL_LABEL,
   EXPERIENCE_LABEL,
@@ -186,10 +186,12 @@ export function buildErrorPrompt(args: {
   context: GuideContext;
   error: string;
   osLabel?: string;
+  /** Patterns to match against (the list /error-119 shows). Defaults to the static list. */
+  patterns?: readonly ErrorPattern[];
 }): string {
   const error = args.error.trim().slice(0, 8000);
   const template = aiToolTemplate(args.tool);
-  const pattern = matchErrorPattern(error);
+  const pattern = matchErrorPattern(error, args.patterns);
   const osLabel = args.osLabel?.trim() || "내 컴퓨터";
   const lines = [
     template.error119PrefixKo,

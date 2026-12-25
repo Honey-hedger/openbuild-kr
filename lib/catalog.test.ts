@@ -3,12 +3,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createMemoryCache } from "./cache";
-import { loadCatalog, readCuratedRows, resetCatalogDbPause, rowToCard } from "./catalog-db";
+import {
+  findCatalogCard,
+  loadCatalog,
+  loadErrorPatterns,
+  readCuratedRows,
+  readErrorPatternRows,
+  resetCatalogDbPause,
+  rowToCard,
+} from "./catalog-db";
 import {
   buildSeedSql,
   curatedRows,
   errorPatternRows,
+  GENERIC_ERROR_PROMPT_KO,
   parseCuratedRow,
+  parseErrorPatternRow,
   runtimeEnvOf,
   SHELVES,
   sqlArray,
@@ -16,9 +26,11 @@ import {
 } from "./catalog-rows";
 import { parseGithubMeta, planSync, rateLimitWaitMs, searchPauseMs, searchQueriesFor } from "./catalog-sync";
 import { ERROR_CATEGORIES, ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
-import { GALLERY_CARDS } from "./gallery";
+import { GALLERY_CARDS, searchStore } from "./gallery";
+import { buildErrorPrompt } from "./guide";
 import { isSafeRepoName } from "./github-name";
 import { SEED_REPOS } from "./seed-catalog";
+import { STEP_PROMPT_ROWS } from "./step-prompts";
 import { MORE_SEED_INPUTS } from "./seed-more";
 import { WIDE_SEED_INPUTS } from "./seed-wide";
 import { createSupabaseAdmin } from "./supabase";
@@ -201,7 +213,9 @@ test("database rows are validated before they reach a card", () => {
   // Unknown repo: minimal card that points to the README.
   const unknown = rowToCard({ ...curatedRows()[0]!, full_name: "someone/new-tool", owner: "someone", name: "new-tool", url: "https://github.com/someone/new-tool" });
   assert.equal(unknown.url, "https://github.com/someone/new-tool");
-  assert.deepEqual(unknown.install, []);
+  assert.deepEqual(unknown.install, ["git clone https://github.com/someone/new-tool.git"]);
+  assert.ok(unknown.prerequisites.length > 0);
+  assert.equal(unknown.stepPrompts, undefined);
 });
 
 function fakeDb(reply: () => Response) {
@@ -315,4 +329,198 @@ test("scripts and catalog reader never expose the service key", () => {
     assert.doesNotMatch(text, /\$\{[^}]*(SERVICE_ROLE_KEY|serviceRoleKey|GITHUB_TOKEN|githubToken\(\))[^}]*\}/, file);
   }
   assert.ok(readFileSync(join(ROOT, "lib/catalog-db.ts"), "utf8").startsWith('import "server-only";'));
+});
+
+const DB_ONLY_ROW = {
+  ...curatedRows()[0]!,
+  full_name: "someone/db-only-tool",
+  owner: "someone",
+  name: "db-only-tool",
+  url: "https://github.com/someone/db-only-tool",
+  category: "pdf",
+  categories: ["pdf"],
+  title_ko: "데이터베이스에만 있는 PDF 합치기 도구",
+  summary_ko: "운영자가 Supabase에 바로 추가한 저장소입니다.",
+  use_cases: ["PDF 여러 개를 한 파일로 합칩니다."],
+  stars: 999_999_999,
+};
+
+test("store reads Supabase rows when present: DB-only repos are listed, searchable and resolvable", async () => {
+  resetCatalogDbPause();
+  const rows = [...curatedRows().slice(0, 4), DB_ONLY_ROW, { ...DB_ONLY_ROW, full_name: "../evil" }];
+  const live = fakeDb(() => Response.json(rows));
+  const result = await loadCatalog({ client: live.client, cache: createMemoryCache() });
+  assert.equal(result.source, "db");
+  assert.equal(result.cards.length, 5, "the unsafe row is dropped");
+
+  // The store's list, search, filters and count all come from this one list.
+  const all = searchStore({ query: "", category: "all", difficulty: "all", sort: "popular", cards: result.cards });
+  assert.equal(all.length, 5);
+  assert.equal(all[0]?.id, "someone/db-only-tool", "sorted by the row's stars");
+  const pdf = searchStore({ query: "", category: "pdf", difficulty: "all", sort: "popular", cards: result.cards });
+  assert.ok(pdf.some((card) => card.id === "someone/db-only-tool"));
+  const found = searchStore({ query: "db-only", category: "all", difficulty: "all", sort: "popular", cards: result.cards });
+  assert.deepEqual(found.map((card) => card.id), ["someone/db-only-tool"]);
+
+  // Detail and start pages resolve the DB-only repo from its row (case-insensitive) ...
+  const card = findCatalogCard(result.cards, "Someone/DB-Only-Tool");
+  assert.equal(card?.id, "someone/db-only-tool");
+  assert.equal(card?.url, "https://github.com/someone/db-only-tool");
+  assert.equal(card?.headlineKo, DB_ONLY_ROW.title_ko);
+  // ... still find static repos missing from the table, and return null for unknown names.
+  const seedName = curatedRows()[10]!.full_name;
+  assert.equal(findCatalogCard(result.cards, seedName)?.id, seedName);
+  assert.equal(findCatalogCard(result.cards, "nobody/not-a-repo"), null);
+  resetCatalogDbPause();
+});
+
+test("store and repo pages use the static 215 when the database is absent, failing, slow or empty", async () => {
+  resetCatalogDbPause();
+  const none = await loadCatalog({ client: null });
+  assert.equal(none.source, "static");
+  assert.equal(searchStore({ query: "", category: "all", difficulty: "all", sort: "popular", cards: none.cards }).length, 215);
+  assert.equal(findCatalogCard(none.cards, "someone/db-only-tool"), null);
+  assert.equal(findCatalogCard(none.cards, "jsvine/pdfplumber")?.id, "jsvine/pdfplumber");
+
+  const empty = await loadCatalog({ client: fakeDb(() => Response.json([])).client, cache: createMemoryCache() });
+  assert.equal(empty.source, "static");
+  assert.equal(empty.cards.length, 215);
+
+  // A table full of rows that fail validation counts as empty.
+  const junk = await loadCatalog({ client: fakeDb(() => Response.json([{ full_name: "x" }])).client, cache: createMemoryCache() });
+  assert.equal(junk.source, "static");
+
+  const broken = await quietly(() =>
+    loadCatalog({ client: fakeDb(() => Response.json({ message: "boom" }, { status: 500 })).client, cache: createMemoryCache() }),
+  );
+  assert.equal(broken.source, "static");
+  assert.equal(broken.cards.length, 215);
+  resetCatalogDbPause();
+
+  // A database slower than the 1.5 s limit is abandoned.
+  const slowFetch = ((_input: unknown, init?: RequestInit) =>
+    new Promise<Response>((resolve, reject) => {
+      const timer = setTimeout(() => resolve(Response.json(curatedRows().slice(0, 2))), 5_000);
+      init?.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(init.signal?.reason ?? new Error("aborted"));
+      });
+    })) as unknown as typeof fetch;
+  const slowClient = createSupabaseAdmin({ url: "https://db.example.supabase.co", serviceRoleKey: FAKE_KEY }, slowFetch);
+  const started = Date.now();
+  const slow = await quietly(() => loadCatalog({ client: slowClient, cache: createMemoryCache() }));
+  assert.equal(slow.source, "static");
+  assert.ok(Date.now() - started < 4_000, "gave up near the 1.5 s limit");
+  resetCatalogDbPause();
+});
+
+test("error patterns come from Supabase when present and match logs in the browser", async () => {
+  resetCatalogDbPause();
+  const rows = errorPatternRows().slice(0, 5);
+  const dbOnly = {
+    id: "db-only-oops",
+    category: "python",
+    title_ko: "데이터베이스에만 있는 오류",
+    pattern: "totally-unique-db-error",
+    match_keywords: ["totally-unique-db-error"],
+    os: "all",
+    cause_ko: "운영자가 Supabase에 바로 추가한 패턴입니다.",
+    fix_steps_ko: ["첫 단계", "둘째 단계"],
+    ai_fix_prompt_ko: null,
+  };
+  const live = fakeDb(() => Response.json([...rows, dbOnly, { ...dbOnly, id: "Bad ID!" }]));
+  const result = await loadErrorPatterns({ client: live.client, cache: createMemoryCache() });
+  assert.equal(result.source, "db");
+  assert.equal(result.patterns.length, 6, "the malformed row is dropped");
+  assert.deepEqual(result.patterns[0], ERROR_PATTERNS.find((pattern) => pattern.id === rows[0]!.id), "round-trips the seed");
+
+  const hit = matchErrorPattern("Traceback ... totally-unique-db-error at line 3", result.patterns);
+  assert.equal(hit?.id, "db-only-oops");
+  assert.equal(hit?.aiFixPromptKo, GENERIC_ERROR_PROMPT_KO, "missing prompt gets the generic template");
+  assert.equal(matchErrorPattern("totally-unique-db-error"), null, "the static list does not know it");
+  const prompt = buildErrorPrompt({
+    tool: "chatgpt",
+    project: GALLERY_CARDS[0]!,
+    context: { query: "테스트", where: "pc", experience: "none", ops: "free-local" },
+    error: "totally-unique-db-error",
+    patterns: result.patterns,
+  });
+  assert.match(prompt, /totally-unique-db-error/);
+  assert.match(prompt, /원인을 한 문장으로/);
+});
+
+test("error patterns fall back to the static 40 without a database, on errors and on an empty table", async () => {
+  resetCatalogDbPause();
+  const none = await loadErrorPatterns({ client: null });
+  assert.equal(none.source, "static");
+  assert.equal(none.patterns, ERROR_PATTERNS);
+  assert.equal(none.patterns.length, 40);
+
+  const empty = await loadErrorPatterns({ client: fakeDb(() => Response.json([])).client, cache: createMemoryCache() });
+  assert.equal(empty.source, "static");
+
+  let clock = 5_000;
+  const broken = fakeDb(() => Response.json({ code: "42P01", message: "missing" }, { status: 404 }));
+  const failed = await quietly(() => loadErrorPatterns({ client: broken.client, cache: createMemoryCache(), now: () => clock }));
+  assert.equal(failed.source, "static");
+  assert.equal(failed.patterns.length, 40);
+  assert.equal(await quietly(() => readErrorPatternRows({ client: broken.client, now: () => clock })), null);
+  assert.equal(broken.calls(), 1, "database skipped during the 30 s cooldown");
+  clock += 30_001;
+  await quietly(() => readErrorPatternRows({ client: broken.client, now: () => clock }));
+  assert.equal(broken.calls(), 2);
+  resetCatalogDbPause();
+});
+
+test("error pattern rows are validated before they reach the page", () => {
+  const good = errorPatternRows()[0]!;
+  assert.ok(parseErrorPatternRow(good));
+  assert.equal(parseErrorPatternRow({ ...good, id: "../x" }), null);
+  assert.equal(parseErrorPatternRow({ ...good, title_ko: "" }), null);
+  assert.equal(parseErrorPatternRow({ ...good, fix_steps_ko: [] }), null);
+  assert.equal(parseErrorPatternRow({ ...good, match_keywords: [], pattern: "" }), null);
+  assert.equal(parseErrorPatternRow({ ...good, category: "admin" })?.category, "system");
+  assert.deepEqual(parseErrorPatternRow({ ...good, match_keywords: [], pattern: "a-error\nb-error" })?.matchKeywords, [
+    "a-error",
+    "b-error",
+  ]);
+  // A prompt without the {{error}} slot would drop the visitor's log from the prompt; use the seed's.
+  assert.equal(parseErrorPatternRow({ ...good, ai_fix_prompt_ko: "no slot" })?.aiFixPromptKo, ERROR_PATTERNS[0]!.aiFixPromptKo);
+});
+
+test("error 119 never sends the pasted log, and the suggestion form sends only the URL and reason", () => {
+  const errorPage = readFileSync(join(ROOT, "components/error-119-page.tsx"), "utf8");
+  assert.doesNotMatch(errorPage, /fetch\(|sendBeacon|XMLHttpRequest|\/api\//, "the log stays in the browser");
+  const route = readFileSync(join(ROOT, "app/error-119/page.tsx"), "utf8");
+  assert.match(route, /getErrorPatterns\(\)/, "the page reads the pattern list on the server");
+
+  const form = readFileSync(join(ROOT, "components/repo-submit-form.tsx"), "utf8");
+  assert.match(form, /fetch\("\/api\/submissions"/);
+  assert.match(form, /"content-type": "application\/json"/);
+  assert.match(form, /JSON\.stringify\(\{ repoUrl: url, reason: reason\.trim\(\) \}\)/);
+  assert.doesNotMatch(form, /x-llm-api-key|localStorage|sessionStorage/);
+  for (const file of ["lib/catalog-cache.ts", "lib/catalog-db.ts"]) {
+    assert.match(readFileSync(join(ROOT, file), "utf8"), /^import "server-only";/, file);
+  }
+});
+
+test("all 215 repos have their own step prompts, attached only on the server", () => {
+  const names = STEP_PROMPT_ROWS.map((row) => row.repo.toLowerCase());
+  assert.equal(new Set(names).size, names.length, "one entry per repo");
+  const sentences = new Map<string, string>();
+  for (const repo of SEED_REPOS) {
+    const prompts = findCatalogCard(GALLERY_CARDS, repo.fullName)?.stepPrompts;
+    assert.ok(prompts, `${repo.fullName} has prompts`);
+    for (const text of [prompts.setup, prompts.run, prompts.customize]) {
+      assert.ok(text.trim().length >= 20, repo.fullName);
+      assert.equal(sentences.get(text), undefined, `${repo.fullName} repeats ${sentences.get(text)}`);
+      sentences.set(text, repo.fullName);
+      assert.doesNotMatch(text, /(ghp_|sk-|xox[bp]-|AKIA)[A-Za-z0-9]/, repo.fullName);
+      // Asking for a model that fits this PC is fine; naming a favourite tool or key provider is not.
+      assert.doesNotMatch(text, /(Cursor|Claude|ChatGPT|Grok|OpenRouter|Groq|Gemini|xAI)[^.]{0,20}추천/, repo.fullName);
+    }
+  }
+  // The store list and the browser bundle must not carry them.
+  assert.ok(GALLERY_CARDS.every((card) => card.stepPrompts === undefined));
+  assert.match(readFileSync(join(ROOT, "lib/step-prompts.ts"), "utf8"), /^import "server-only";/);
 });

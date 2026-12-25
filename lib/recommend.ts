@@ -14,6 +14,7 @@ import {
 import { scoreRepo, type Scoreable } from "./score";
 import { buildScratch } from "./scratch";
 import { SEED_REPOS, seedByName, type SeedRepo } from "./seed-catalog";
+import { stepPromptsFor } from "./step-prompts";
 import type {
   Category,
   Difficulty,
@@ -148,7 +149,7 @@ function seedCandidate(repo: SeedRepo, live?: LiveRepo): Candidate {
       run: repo.run,
       note: repo.note,
       files: repo.files,
-      stepPrompts: repo.stepPrompts,
+      stepPrompts: stepPromptsFor(repo.fullName),
       headlineKo: repo.headlineKo,
       useCaseKo: repo.useCaseKo,
       prosKo: repo.prosKo,

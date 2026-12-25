@@ -1,8 +1,7 @@
-import promptRows from "../data/curated-step-prompts.json";
 import { EXTRA_SEED_INPUTS } from "./seed-extra";
 import { MORE_SEED_INPUTS } from "./seed-more";
 import { WIDE_SEED_INPUTS } from "./seed-wide";
-import type { Category, Difficulty, GalleryCategory, RepoForm, StepPrompts } from "./types";
+import type { Category, Difficulty, GalleryCategory, RepoForm } from "./types";
 
 export type SeedRepo = {
   fullName: string;
@@ -27,7 +26,6 @@ export type SeedRepo = {
   run: string[];
   note: string;
   files: string[];
-  stepPrompts?: StepPrompts;
   headlineKo: string;
   useCaseKo: string;
   prosKo: string;
@@ -35,12 +33,6 @@ export type SeedRepo = {
   setupMinutes: number;
   highlightsKo: string[];
 };
-
-type PromptRow = { repo: string; stepPrompts: StepPrompts };
-
-const STEP_PROMPTS = new Map(
-  (promptRows as PromptRow[]).map((row) => [row.repo.toLowerCase(), row.stepPrompts]),
-);
 
 type SeedInput = Omit<
   SeedRepo,
@@ -76,7 +68,6 @@ function defaultSetupMinutes(difficulty: Difficulty, heavy: boolean): number {
 }
 
 export function seed(input: SeedInput): SeedRepo {
-  const stepPrompts = input.stepPrompts ?? STEP_PROMPTS.get(input.fullName.toLowerCase());
   const heavy = input.heavy ?? false;
   const headlineKo = input.headlineKo ?? input.summaryKo[0];
   const useCaseKo = input.useCaseKo ?? input.summaryKo[1];
@@ -99,7 +90,6 @@ export function seed(input: SeedInput): SeedRepo {
     watchoutKo,
     setupMinutes,
     highlightsKo,
-    ...(stepPrompts ? { stepPrompts } : {}),
   };
 }
 

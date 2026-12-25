@@ -1,5 +1,5 @@
 import branches from "../data/repo-branches.json";
-import { ERROR_PATTERNS, type ErrorPattern } from "./error-patterns";
+import { ERROR_PATTERNS, isErrorCategory, type ErrorPattern } from "./error-patterns";
 import { galleryCategoryOf } from "./gallery";
 import { isSafeRepoName } from "./github-name";
 import { SEED_REPOS, type SeedRepo } from "./seed-catalog";
@@ -302,5 +302,47 @@ export function parseCuratedRow(row: unknown): CuratedRepoRow | null {
     // Always rebuilt from the validated name, never taken from the row.
     url: `https://github.com/${fullName}`,
     featured: r.featured === true,
+  };
+}
+
+const ERROR_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
+const STATIC_ERROR_BY_ID = new Map(ERROR_PATTERNS.map((pattern) => [pattern.id, pattern]));
+
+/** Used when a database pattern has no AI prompt of its own. Same placeholders as the static ones. */
+export const GENERIC_ERROR_PROMPT_KO =
+  "나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하다가 아래 에러가 나왔어.\n\n{{error}}\n\n원인을 한 문장으로 알려 주고, 고치는 방법을 명령어와 함께 한 단계씩 알려 줘. 각 단계가 성공하면 화면에 무엇이 보여야 하는지도 알려 줘.";
+
+/**
+ * Validates an error_patterns row and turns it into the shape /error-119 renders.
+ * Anything malformed is dropped. Unknown categories become "system" so every chip still adds up.
+ */
+export function parseErrorPatternRow(row: unknown): ErrorPattern | null {
+  if (!row || typeof row !== "object") return null;
+  const r = row as Record<string, unknown>;
+  const id = str(r.id, 64);
+  if (!id || !ERROR_ID.test(id)) return null;
+  const titleKo = str(r.title_ko, 200);
+  const causeKo = str(r.cause_ko, 2000);
+  if (!titleKo || !causeKo) return null;
+  const listed = strings(r.match_keywords, 30).map((keyword) => keyword.trim()).filter((keyword) => keyword.length >= 2);
+  const fromPattern =
+    typeof r.pattern === "string" && r.pattern.length <= 4000
+      ? r.pattern.split("\n").map((keyword) => keyword.trim()).filter((keyword) => keyword.length >= 2 && keyword.length <= 300)
+      : [];
+  const matchKeywords = (listed.length > 0 ? listed : fromPattern).slice(0, 30);
+  const steps = strings(r.fix_steps_ko, 12).map((step) => step.trim()).filter(Boolean);
+  if (matchKeywords.length === 0 || steps.length === 0) return null;
+  const prompt = str(r.ai_fix_prompt_ko, 4000);
+  const os = str(r.os, 20);
+  return {
+    id,
+    category: isErrorCategory(r.category) ? r.category : "system",
+    titleKo,
+    matchKeywords,
+    os: os && /^[a-z]+$/.test(os) ? os : "all",
+    plainCauseKo: causeKo,
+    quickFixStepsKo: steps,
+    aiFixPromptKo:
+      prompt && prompt.includes("{{error}}") ? prompt : (STATIC_ERROR_BY_ID.get(id)?.aiFixPromptKo ?? GENERIC_ERROR_PROMPT_KO),
   };
 }

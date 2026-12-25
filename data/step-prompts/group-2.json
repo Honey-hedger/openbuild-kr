@@ -1,0 +1,370 @@
+[
+  {
+    "repo": "Zulko/moviepy",
+    "stepPrompts": {
+      "setup": "파이썬 가상환경을 만들고 MoviePy 2.x를 pip으로 설치해 줘. 설치 뒤 from moviepy import VideoFileClip 한 줄이 오류 없이 되는지 확인하는 방법도 알려 줘.",
+      "run": "내 영상 example.mp4에서 10초부터 20초까지만 잘라 result.mp4로 저장하는 make_video.py를 만들어 줘. 1.x가 아니라 2.x 문법인 subclipped와 write_videofile을 써 줘.",
+      "customize": "잘라 낸 영상 가운데에 TextClip으로 한글 제목을 얹고 CompositeVideoClip으로 합치게 바꿔 줘. 한글이 깨지지 않게 내 컴퓨터에 있는 한글 글꼴 파일을 찾아 font에 지정하는 법도 알려 줘."
+    }
+  },
+  {
+    "repo": "actualbudget/actual",
+    "stepPrompts": {
+      "setup": "Actual Budget을 서버 없이 내 컴퓨터에서만 쓰고 싶어. GitHub Releases에서 내 운영체제에 맞는 데스크톱 앱을 골라 설치하는 순서를 알려 줘.",
+      "run": "Actual을 처음 열었어. 새 예산 파일을 만들고, 통장과 카드를 계좌로 추가하고, 이번 달 돈을 봉투 예산 방식으로 나눠 담는 것까지 한 단계씩 안내해 줘.",
+      "customize": "은행에서 받은 CSV 거래 내역을 계좌 화면의 Import 버튼으로 가져오고 싶어. 날짜 형식과 입금·출금 열을 어떻게 맞춰야 하는지 내 CSV 첫 줄(열 이름)을 보고 정해 줘."
+    }
+  },
+  {
+    "repo": "AI4Finance-Foundation/FinRL",
+    "stepPrompts": {
+      "setup": "FinRL 저장소를 git clone으로 받아 가상환경에서 pip install -e . 로 설치하는 순서를 알려 줘. 용량이 큰 패키지가 많으니 필요한 디스크 공간과 자주 나는 설치 오류도 미리 짚어 줘.",
+      "run": "FinRL examples 폴더의 FinRL_StockTrading_2026_1_data.py, 2_train.py, 3_Backtest.py를 차례로 실행하게 도와줘. 단계마다 무슨 파일이 생기는지, 마지막 backtest_result.png는 어떻게 읽는지 쉽게 설명해 줘.",
+      "customize": "내려받는 종목을 다우 30 대신 내가 고른 몇 개로 줄이고, 다섯 에이전트 중 PPO 하나만 학습하도록 예제 스크립트를 고쳐 줘. 과거 데이터 백테스트까지만 하고 실제 매매 연결은 넣지 마."
+    }
+  },
+  {
+    "repo": "apache/superset",
+    "stepPrompts": {
+      "setup": "Docker Desktop과 Git이 깔린 내 PC에서 Superset 저장소를 받아 docker compose -f docker-compose-image-tag.yml up 으로 띄우는 과정을 알려 줘. 공식 Quickstart대로 정식 버전 태그로 바꾸는 단계와, 처음 켜기 전에 docker/.env-local에 관리자 비밀번호를 정하는 단계도 넣어 줘.",
+      "run": "localhost:8088에 로그인한 다음, Superset에 미리 들어 있는 examples 데이터베이스로 막대 차트 하나를 만들고 새 대시보드에 올리는 순서를 클릭할 메뉴 이름과 함께 알려 줘.",
+      "customize": "Superset에 내 PostgreSQL 데이터베이스를 연결해서 매출 표로 차트를 만들고 싶어. + 메뉴에서 연결을 추가하는 법과, DB도 내 컴퓨터에서 돌 때 호스트를 host.docker.internal로 써야 하는 이유를 알려 줘."
+    }
+  },
+  {
+    "repo": "beancount/fava",
+    "stepPrompts": {
+      "setup": "Fava를 가상환경에 설치하고, 함께 깔리는 bean-example 명령으로 연습용 장부 example.beancount를 만들어 줘.",
+      "run": "fava example.beancount로 화면을 띄우고 localhost:5000에서 손익계산서와 재무상태표를 보는 법을 알려 줘. 복식부기를 모르는 사람 기준으로 숫자가 무슨 뜻인지도 설명해 줘.",
+      "customize": "원화(KRW)로 내 통장, 카드, 식비, 월세 계정을 둔 ledger.beancount를 새로 써 줘. 오늘 점심 9,000원을 카드로 낸 거래를 예로 넣고, bean-check로 문법을 검사하는 법도 알려 줘."
+    }
+  },
+  {
+    "repo": "ccxt/ccxt",
+    "stepPrompts": {
+      "setup": "파이썬 가상환경에 ccxt를 설치하고, ccxt.exchanges를 출력해 업비트(upbit)와 빗썸(bithumb)이 목록에 있는지 확인하는 코드를 만들어 줘. API 키는 쓰지 않을 거야.",
+      "run": "키 없이 볼 수 있는 공개 시세만 써서, 업비트의 BTC/KRW 현재가를 fetch_ticker로 가져와 출력하는 ticker.py를 만들어 줘.",
+      "customize": "업비트 BTC/KRW의 최근 30일 일봉을 fetch_ohlcv로 받아 날짜가 읽히는 CSV로 저장하게 바꿔 줘. 주문 함수는 넣지 말고, 요청이 너무 잦아 막히지 않게 간격도 지켜 줘."
+    }
+  },
+  {
+    "repo": "duckdb/duckdb",
+    "stepPrompts": {
+      "setup": "DuckDB 파이썬 패키지를 가상환경에 설치하고 SELECT 42가 출력되는지 확인해 줘. 따로 켜 둘 서버가 필요 없다는 게 무슨 뜻인지도 한 줄로 설명해 줘.",
+      "run": "내 sales.csv를 불러오기 과정 없이 SELECT * FROM 'sales.csv'로 바로 조회하고, 매장별 합계를 내는 파이썬 코드를 만들어 줘.",
+      "customize": "폴더에 월별로 나뉜 CSV 여러 개를 DuckDB에서 표 하나처럼 합쳐 월별 추이를 구하고, 결과를 Parquet 파일로 저장하는 SQL로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "evidence-dev/evidence",
+    "stepPrompts": {
+      "setup": "Evidence의 새 CLI를 내 운영체제에 맞게 설치해 줘. macOS·Linux는 README의 install.sh, 윈도우는 install.ps1 방식을 쓰고, 끝나면 evidence help가 나오는지 확인해 줘. 예전 npm run dev 방식은 이제 쓰지 않는다는 점을 지켜 줘.",
+      "run": "evidence init my-project로 보고서 프로젝트를 만들고 evidence dev로 미리보기를 띄워 줘. 로그인하라고 나오면 내가 직접 할 일을 알려 주고, evidence tables로 연습용 데이터가 보이는지도 확인해 줘.",
+      "customize": "마크다운 페이지에 SQL 블록을 하나 쓰고 {% bar_chart %} 컴포넌트로 상품별 매출 막대 차트를 넣어 줘. 고친 뒤 evidence validate로 문법을 검사하고, DB 비밀번호는 채팅에 붙이지 않고 연결하는 방법도 알려 줘."
+    }
+  },
+  {
+    "repo": "FinanceData/OpenDartReader",
+    "stepPrompts": {
+      "setup": "OpenDartReader를 설치하고 Open DART 사이트에서 인증키를 신청하는 순서를 알려 줘. 받은 키는 프로젝트의 .env 파일에 DART_API_KEY로 넣고 코드에는 적지 않게 해 줘.",
+      "run": "dart.list로 삼성전자(005930)의 올해 공시 목록을 가져오고, dart.finstate로 작년 재무제표를 표로 출력하는 dart.py를 만들어 줘.",
+      "customize": "회사 이름 여러 개를 적어 두면 주요 재무지표(finindex)의 수익성과 안정성을 한 표로 비교해서 엑셀 파일로 저장하는 코드로 바꿔 줘. 2023 사업연도부터만 제공된다는 점도 처리해 줘."
+    }
+  },
+  {
+    "repo": "firefly-iii/firefly-iii",
+    "stepPrompts": {
+      "setup": "공식 Docker 안내대로 Firefly III의 docker-compose.yml, .env, .db.env 세 파일을 한 폴더에 준비해 줘. DB 비밀번호 두 곳을 똑같이 맞추고, APP_KEY와 STATIC_CRON_TOKEN을 각각 정확히 32자로 새로 만드는 법을 꼭 넣어 줘.",
+      "run": "docker compose -f docker-compose.yml up -d --pull=always 로 켠 뒤 http://localhost에서 가입하고, 첫 화면에서 통화를 원화로 고르고 통장을 등록한 다음 지출 하나를 적는 것까지 안내해 줘.",
+      "customize": "Firefly III의 규칙(Rules) 기능으로 설명에 '스타벅스'가 들어간 지출을 자동으로 카페 분류에 넣고, 매달 나가는 월세를 반복 거래로 등록하는 방법을 알려 줘."
+    }
+  },
+  {
+    "repo": "freqtrade/freqtrade",
+    "stepPrompts": {
+      "setup": "실제 돈은 쓰지 않고 freqtrade로 백테스트만 해 보려고 해. ft_userdata 폴더를 만들고 공식 docker-compose.yml을 받아 create-userdir와 new-config까지 진행해 줘. 설정 질문에서는 dry-run(모의)을 고르고 거래소 키는 비워 두게 해 줘.",
+      "run": "docker compose run --rm freqtrade로 download-data를 실행해 과거 시세를 조금 받고, 같은 기간으로 SampleStrategy를 backtesting 해 줘. 결과표의 승률, 총수익, 최대 낙폭이 무슨 뜻인지도 설명해 줘.",
+      "customize": "user_data/strategies에 SampleStrategy를 복사한 내 전략 파일을 만들고 매수 조건 하나만 바꿔 줘. 두 전략을 backtesting의 --strategy-list로 나란히 비교하고, 실거래로 바꾸는 설정은 건드리지 마."
+    }
+  },
+  {
+    "repo": "ghostfolio/ghostfolio",
+    "stepPrompts": {
+      "setup": "Ghostfolio 저장소를 받아 .env.example을 .env로 복사하고, POSTGRES_PASSWORD, REDIS_PASSWORD, ACCESS_TOKEN_SALT, JWT_SECRET_KEY 자리에 새 무작위 값을 만들어 넣는 법을 알려 줘. 만든 값은 채팅에 붙이지 않게 해 줘.",
+      "run": "docker compose -f docker/docker-compose.yml up -d 로 켜고 localhost:3333의 Get Started에서 첫 사용자를 만들어 줘. 그다음 내가 가진 ETF 매수 기록 하나를 입력해 수익률 화면을 보는 데까지 안내해 줘.",
+      "customize": "증권사에서 내려받은 거래 내역을 Ghostfolio의 가져오기 기능에 맞는 형식으로 정리해 줘. 계좌를 증권사별로 나누고, 올해 수익률(YTD)과 1년 수익률을 비교해 보는 법도 알려 줘."
+    }
+  },
+  {
+    "repo": "gradio-app/gradio",
+    "stepPrompts": {
+      "setup": "파이썬 3.10 이상인지 확인하고 가상환경에 gradio를 설치한 다음, 이름을 넣으면 인사말이 나오는 app.py를 gr.Interface로 만들어 줘.",
+      "run": "python app.py로 실행해 localhost:7860을 열고, 버튼을 눌러 결과가 나오는지 보는 법을 알려 줘. 코드를 저장할 때마다 자동으로 새로고침되는 gradio app.py 실행법도 같이 알려 줘.",
+      "customize": "CSV를 올리면 열을 골라 그래프로 보여 주는 화면을 gr.Blocks로 새로 짜 줘. share=True는 켜지 말고, 켜면 누가 내 화면에 들어올 수 있는지도 설명해 줘."
+    }
+  },
+  {
+    "repo": "grafana/grafana",
+    "stepPrompts": {
+      "setup": "Docker로 Grafana를 띄우되, docker volume create grafana-storage로 저장 공간을 먼저 만들어 컨테이너를 지워도 대시보드가 남게 해 줘. localhost:3000에 admin/admin으로 처음 로그인해 비밀번호를 바꾸는 것까지 알려 줘.",
+      "run": "연결할 데이터가 아직 없으니 Grafana에 들어 있는 TestData 데이터 소스를 추가해서 시계열 그래프 패널 하나짜리 대시보드를 만드는 순서를 알려 줘.",
+      "customize": "GF_PLUGINS_PREINSTALL로 Infinity 데이터 소스 플러그인(yesoreyeram-infinity-datasource)을 넣어 다시 띄우고, 내 CSV 주소의 숫자를 그래프로 그리게 해 줘. 값이 기준을 넘으면 알림이 오게 하는 규칙도 하나 만들어 줘."
+    }
+  },
+  {
+    "repo": "josw123/dart-fss",
+    "stepPrompts": {
+      "setup": "dart-fss를 pip으로 설치하고 Open DART 인증키를 환경 변수 DART_API_KEY로 등록하는 법을 내 운영체제 기준으로 알려 줘. 키 없이 import만 되는지 먼저 확인하는 코드도 줘.",
+      "run": "get_corp_list()로 삼성전자를 찾아 extract_fs로 2020년부터의 연간 연결재무제표를 뽑고, fs.save()로 엑셀에 저장하는 fss.py를 만들어 줘. 저장된 fsdata 폴더에서 파일을 찾는 법도 알려 줘.",
+      "customize": "연간 대신 분기 재무제표(report_tp='quarter')를 뽑고, 다시 실행할 때 빨라지도록 cache=True를 켜 줘. 요청이 몰리면 DART 접속이 잠시 막힐 수 있으니 회사 여러 곳을 돌릴 때는 사이에 쉬는 시간을 넣어 줘."
+    }
+  },
+  {
+    "repo": "jupyterlab/jupyterlab",
+    "stepPrompts": {
+      "setup": "JupyterLab을 가상환경에 설치하고 jupyter lab으로 브라우저가 열리는지 확인해 줘. 'jupyter' 명령을 찾을 수 없다고 나올 때 해결하는 법도 알려 줘.",
+      "run": "새 노트북(.ipynb)을 만들어 셀에 1+1을 실행하고, 마크다운 셀로 제목을 다는 것까지 따라 하게 해 줘. 자주 쓰는 단축키도 다섯 개만 알려 줘.",
+      "customize": "JupyterLab 메뉴를 한국어로 바꾸고 싶어. 한국어 언어팩 jupyterlab-language-pack-ko-KR을 설치해 설정에서 고르는 법과, 완성한 노트북을 HTML로 내보내 과제로 내는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "kernc/backtesting.py",
+    "stepPrompts": {
+      "setup": "backtesting 패키지를 가상환경에 설치하고, 안에 들어 있는 연습용 구글 주가 데이터(backtesting.test의 GOOG)가 불러와지는지 확인해 줘.",
+      "run": "10일선이 20일선을 넘으면 사고 내려가면 파는 SmaCross 예제를 backtest.py로 만들어 GOOG 데이터로 돌려 줘. 결과에서 Return, Buy & Hold Return, Max. Drawdown을 어떻게 비교하는지도 알려 줘.",
+      "customize": "내가 가진 주가 CSV를 Open, High, Low, Close, Volume 열로 맞춰 백테스트에 넣어 줘. bt.optimize로 이동평균 기간 조합을 몇 개 비교하고, 과거에만 잘 맞는 과최적화를 조심하는 법도 설명해 줘."
+    }
+  },
+  {
+    "repo": "koreainvestment/open-trading-api",
+    "stepPrompts": {
+      "setup": "한국투자증권 open-trading-api를 git clone으로 받고 uv sync로 필요한 패키지를 설치해 줘. kis_devlp.yaml을 ~/KIS/config 폴더로 복사한 다음, 모의투자 앱키와 시크릿을 내가 직접 그 파일에 적는 위치만 알려 줘.",
+      "run": "examples_llm/domestic_stock/inquire_price의 chk_inquire_price.py로 삼성전자(005930) 현재가를 조회하게 도와줘. 기본값이 실전 서버로 되어 있으니 인증은 svr='vps', 조회는 env_dv='demo'인 모의투자로 바꿔서 실행해 줘.",
+      "customize": "inquire_daily_itemchartprice 예제를 참고해 종목 하나의 기간별 일봉을 모의투자 환경에서 조회하고 CSV로 저장하는 스크립트를 만들어 줘. 주문 함수는 불러오지 마."
+    }
+  },
+  {
+    "repo": "marimo-team/marimo",
+    "stepPrompts": {
+      "setup": "SQL 셀까지 쓸 수 있게 pip install \"marimo[recommended]\"로 marimo를 설치하고, marimo tutorial intro가 브라우저에서 열리는지 확인해 줘.",
+      "run": "marimo edit 분석.py로 새 노트북을 열어 슬라이더를 움직이면 그래프가 바로 바뀌는 셀을 만들어 줘. 값을 바꾸면 관련 셀이 저절로 다시 실행되는 원리도 쉽게 설명해 줘.",
+      "customize": "내가 쓰던 주피터 노트북을 marimo convert로 .py 파일로 바꿔 줘. 그걸 marimo run으로 실행해 코드는 숨기고 결과만 보이는 웹앱으로 만드는 법까지 알려 줘."
+    }
+  },
+  {
+    "repo": "metabase/metabase",
+    "stepPrompts": {
+      "setup": "Docker로 Metabase를 3000번 포트에 띄우고 docker logs -f metabase로 준비가 끝났는지 보는 법을 알려 줘. 3000번을 이미 쓰고 있으면 다른 포트로 바꾸는 명령도 줘.",
+      "run": "localhost:3000에서 관리자 계정을 만들고, 데이터 연결은 '나중에 추가'로 넘긴 뒤 기본으로 들어 있는 Sample Database로 SQL 없이 질문 하나를 만들어 차트로 저장하는 순서를 알려 줘.",
+      "customize": "컨테이너를 지우면 질문과 대시보드가 사라지는 걸 막도록 Metabase 앱 데이터를 PostgreSQL에 저장하는 docker-compose.yml을 만들어 줘. 비밀번호는 .env로 빼고, 관리자 설정의 Uploads를 켜서 CSV를 올리는 법도 알려 줘."
+    }
+  },
+  {
+    "repo": "microsoft/qlib",
+    "stepPrompts": {
+      "setup": "Qlib은 파이썬 3.8~3.12를 지원하니 내 버전을 먼저 확인하고, 맞는 버전으로 가상환경을 만들어 pip install pyqlib 해 줘. import qlib이 되는지도 확인해 줘.",
+      "run": "Qlib 공식 데이터 내려받기가 잠시 막혀 있다고 README에 나와 있어. README가 안내하는 커뮤니티 데이터 qlib_bin.tar.gz를 ~/.qlib/qlib_data/cn_data에 푸는 법과, 풀린 데이터로 종가 몇 줄을 읽어 보는 코드를 알려 줘.",
+      "customize": "examples 폴더의 LightGBM 설정 파일 workflow_config_lightgbm_Alpha158.yaml을 qrun으로 돌리고 싶어. 학습·검증·테스트 기간이 적힌 부분을 찾아 짧게 줄여 주고, 결과의 초과수익률과 최대 낙폭을 설명해 줘. 과거 데이터 연구용으로만 쓸 거야."
+    }
+  },
+  {
+    "repo": "pandas-dev/pandas",
+    "stepPrompts": {
+      "setup": "가상환경에 pandas와 openpyxl을 설치하고, 작은 표를 만들어 엑셀로 저장했다가 read_excel로 다시 읽어 보는 확인 코드를 줘.",
+      "run": "설문 응답 엑셀을 읽어 빈칸과 중복 행을 정리하고, 학과별 인원과 평균 점수를 groupby로 구하는 clean.py를 만들어 줘. 원본 파일은 덮어쓰지 마.",
+      "customize": "같은 양식의 엑셀이 폴더에 여러 개 있어. concat으로 한 표로 합치고, 어느 파일에서 온 행인지 표시하는 열을 넣은 다음, pivot_table로 월별·항목별 요약 시트를 만들어 줘."
+    }
+  },
+  {
+    "repo": "plotly/dash",
+    "stepPrompts": {
+      "setup": "가상환경에 dash와 pandas를 함께 설치하고, 제목 한 줄만 나오는 Dash app.py를 만들어 localhost:8050에서 열리는지 확인해 줘.",
+      "run": "드롭다운에서 과목을 고르면 점수 그래프가 바뀌는 Dash 앱을 연습용 데이터로 만들어 줘. 콜백의 Input과 Output이 어떻게 이어지는지 초보자에게 설명하듯 주석도 달아 줘.",
+      "customize": "내 CSV의 날짜 열로 기간을 고르는 달력과 숫자 요약 카드 세 개를 Dash 화면 위쪽에 넣고, 아래에 선 그래프를 배치해 줘. 휴대폰 폭에서는 한 줄로 쌓이게 해 줘."
+    }
+  },
+  {
+    "repo": "ranaroussi/quantstats",
+    "stepPrompts": {
+      "setup": "quantstats와 pandas를 가상환경에 설치하고, 임의로 만든 일별 수익률로 qs.stats.sharpe 값이 계산되는지 확인하는 코드를 줘.",
+      "run": "qs.utils.download_returns로 종목 하나의 일별 수익률을 받아, qs.reports.html로 SPY와 비교한 report.html을 만들어 줘. 샤프 비율과 최대 낙폭을 어디서 보는지도 알려 줘.",
+      "customize": "내가 가진 종목 두세 개의 비중을 정하면 합친 수익률로 리포트를 만들도록 report.py를 바꿔 줘. qs.stats.montecarlo로 20% 넘게 손실 날 확률도 계산하고, 과거 기반 추정이라는 한계를 결과에 적어 줘."
+    }
+  },
+  {
+    "repo": "streamlit/streamlit",
+    "stepPrompts": {
+      "setup": "Streamlit을 가상환경에 설치하고 streamlit hello로 데모 화면이 뜨는지 확인해 줘. 터미널에서 끄는 방법도 알려 줘.",
+      "run": "CSV를 st.file_uploader로 올리면 표와 선 그래프를 보여 주는 app.py를 만들고 streamlit run app.py로 여는 것까지 도와줘.",
+      "customize": "옆쪽 사이드바에 날짜와 항목 필터를 넣고, st.data_editor로 표를 직접 고치면 그래프도 바뀌게 해 줘. 파일을 매번 다시 읽지 않게 st.cache_data를 쓰고, 키가 필요하면 .streamlit/secrets.toml에서 읽게 해 줘."
+    }
+  },
+  {
+    "repo": "activepieces/activepieces",
+    "stepPrompts": {
+      "setup": "내 PC 한 대에서 혼자 쓸 거라 Activepieces 공식 문서의 Hobby(Docker) 방식으로 설치하고 싶어. 내장 DB(AP_DB_TYPE=PGLITE)를 쓰는 docker run 명령을 만들고, 옵션이 각각 무슨 뜻인지 알려 줘.",
+      "run": "localhost:8080에서 첫 계정을 만들면 관리자가 돼. 그다음 매일 아침 RSS 새 글을 확인해 디스코드로 보내는 흐름을 빌더에서 만들고 시험 실행하는 순서를 알려 줘. 웹훅 주소는 연결 설정 화면에만 넣을게.",
+      "customize": "만들어 둔 Activepieces 흐름에 분기(Branch)를 넣어 제목에 '장학금'이 있을 때만 알림을 보내고, 발송 전에 내가 승인하는 단계를 추가해 줘."
+    }
+  },
+  {
+    "repo": "aiogram/aiogram",
+    "stepPrompts": {
+      "setup": "aiogram을 가상환경에 설치하고, 텔레그램 @BotFather에서 봇을 만드는 순서를 알려 줘. 토큰은 .env의 BOT_TOKEN에만 넣고 .gitignore에도 추가해 줘.",
+      "run": "/start를 보내면 인사하고 다른 메시지는 그대로 따라 말하는 aiogram 3 봇을 bot.py로 만들어 줘. Dispatcher와 start_polling으로 실행하고, 1.x나 2.x 예제 문법은 섞지 마.",
+      "customize": "이름, 학번, 참석 여부를 차례로 묻는 신청 봇으로 바꿔 줘. aiogram의 상태 기능(StatesGroup, FSMContext)과 답변 버튼을 쓰고, 받은 답은 내 컴퓨터의 CSV에만 저장해 줘."
+    }
+  },
+  {
+    "repo": "apify/crawlee",
+    "stepPrompts": {
+      "setup": "Node.js가 22.15 이상인지 확인하고 npx crawlee create my-crawler로 프로젝트를 만들어 줘. 처음이니 Getting started 예제를 고르게 안내하고, 브라우저가 없다는 오류가 나면 해결법도 알려 줘.",
+      "run": "my-crawler에서 npm start를 실행하고, storage/datasets/default 폴더에 쌓인 JSON에서 페이지 제목과 주소를 확인하는 법을 알려 줘.",
+      "customize": "내가 고른 공개 게시판의 글 제목과 날짜만 모으도록 requestHandler를 고쳐 줘. 최대 20쪽까지만 천천히 돌고, 자바스크립트가 필요 없는 페이지면 PlaywrightCrawler 대신 가벼운 CheerioCrawler로 바꿔 줘."
+    }
+  },
+  {
+    "repo": "appsmithorg/appsmith",
+    "stepPrompts": {
+      "setup": "내 PC 메모리가 8GB 이상인지 확인한 뒤 Appsmith를 Docker Compose로 설치해 줘. 커뮤니티판 이미지 appsmith-ce를 쓰고, 데이터는 ./stacks 폴더에 남도록 docker-compose.yml을 만들어 줘.",
+      "run": "http://localhost에서 관리자 계정을 만들고, 새 앱에 데이터 소스를 연결해 getUsers 같은 조회 쿼리를 표 위젯에 보여 주는 데까지 안내해 줘. 처음 켜질 때 몇 분 걸리는 것도 고려해 줘.",
+      "customize": "동아리 비품 대여 관리 화면을 Appsmith로 만들고 싶어. 비품 표, 대여 등록 폼, 반납 버튼에 필요한 테이블 구조와 SQL 쿼리, 버튼 클릭에 쿼리를 연결하는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "AutoHotkey/AutoHotkey",
+    "stepPrompts": {
+      "setup": "윈도우에 AutoHotkey v2를 공식 사이트에서 받아 설치하고, MsgBox A_AhkVersion 한 줄짜리 스크립트로 버전을 확인하게 도와줘. 백신이 오탐할 때 공식 파일인지 확인하는 법도 알려 줘.",
+      "run": "Ctrl+J를 누르면 내가 정한 인사말이 입력되는 MyScript.ahk를 v2 문법으로 만들어 줘. 더블클릭으로 켜고, 작업 표시줄 아이콘에서 끄는 법도 알려 줘.",
+      "customize": "::btw::처럼 짧은 영문 약어를 치면 이메일 주소나 자주 쓰는 문장으로 바뀌는 핫스트링을 몇 개 넣어 줘. 메모장에서만 작동하는 단축키는 #HotIf로 따로 묶어 줘."
+    }
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "stepPrompts": {
+      "setup": "휴대폰에 ntfy 앱을 깔고 남이 맞히기 어려운 주제 이름을 만들어 구독하는 법을 알려 줘. 공개 서버의 주제는 이름을 아는 사람이면 볼 수 있으니 무엇을 보내면 안 되는지도 말해 줘.",
+      "run": "내 운영체제의 터미널에서 curl로 '백업 완료' 메시지를 ntfy.sh의 내 주제로 보내 줘. Title, Priority, Tags 헤더로 제목과 중요도, 이모지를 붙이는 예도 보여 줘.",
+      "customize": "파이썬 작업이 끝나거나 실패하면 ntfy로 알려 주는 함수를 만들어 줘. 내일 오전 10시에 울리는 예약 알림(At 헤더)도 한국 시간 기준으로 추가하고, 주제 이름은 환경 변수에서 읽게 해 줘."
+    }
+  },
+  {
+    "repo": "browser-use/browser-use",
+    "stepPrompts": {
+      "setup": "가상환경에 browser-use를 README 안내처럼 버전을 고정(==)해서 설치하고, browser-use install로 로컬용 Chromium을 받아 줘. 모델 API 키는 .env에만 두고, 요금이 드는 부분을 먼저 알려 줘.",
+      "run": "Browser('chromium')으로 내 컴퓨터의 새 브라우저를 쓰는 agent.py를 만들어 줘. 공개 GitHub 저장소의 별 개수를 찾아 출력하는 작업 하나만 시키고, 모델은 내가 가진 키에 맞는 클래스로 연결해 줘.",
+      "customize": "allowed_domains로 내가 정한 사이트에만 들어가게 제한하고, 결과를 제목·날짜·링크 형식(output_model_schema)으로 받도록 바꿔 줘. 로그인이나 결제가 필요한 일은 시키지 마."
+    }
+  },
+  {
+    "repo": "Budibase/budibase",
+    "stepPrompts": {
+      "setup": "Budibase 저장소의 hosting 폴더에 있는 docker-compose.yaml로 내 PC에 띄우는 법을 알려 줘. 예시 비밀번호와 키는 그대로 쓰지 말고 .env에서 항목마다 새 값으로 바꾸게 해 줘.",
+      "run": "localhost:10000에서 관리자 계정을 만들고, Budibase에서 표 하나와 그 표를 보고 추가하는 화면이 있는 첫 앱을 만드는 순서를 알려 줘.",
+      "customize": "학과 행사 신청 앱을 Budibase로 만들고 싶어. 신청 폼에 들어갈 항목을 정하고, 신청이 들어오면 담당자에게 알림이 가는 자동화(Automation)를 붙이고, 일반 사용자와 관리자가 보는 화면을 나눠 줘."
+    }
+  },
+  {
+    "repo": "caronc/apprise",
+    "stepPrompts": {
+      "setup": "Apprise를 가상환경에 설치하고 apprise --version으로 확인해 줘. 내가 쓰는 디스코드 웹훅 주소를 discord://아이디/토큰 형식으로 바꾸는 규칙도 알려 주되, 실제 주소는 채팅에 붙이지 않을게.",
+      "run": "환경 변수 NOTIFY_URL에 넣어 둔 주소로 apprise -vv -t 제목 -b 내용 명령을 써서 시험 알림을 보내 줘. 먼저 --dry-run으로 실제 발송 없이 확인하는 법도 알려 줘.",
+      "customize": "apprise.yml에 텔레그램과 이메일을 적고 alerts, daily 같은 태그를 붙여 줘. 파이썬 작업이 실패했을 때는 --tag=alerts로 묶인 곳에만 로그 파일을 첨부해 보내게 만들어 줘."
+    }
+  },
+  {
+    "repo": "D4Vinci/Scrapling",
+    "stepPrompts": {
+      "setup": "가상환경에 scrapling[fetchers]를 설치하고 scrapling install로 필요한 브라우저까지 받아 줘. 단순한 페이지만 읽을 거라면 브라우저 없이도 되는지 알려 줘.",
+      "run": "연습용 사이트 quotes.toscrape.com에서 Fetcher.get으로 페이지를 받아 page.css('.quote .text::text')로 명언만 뽑는 scrape.py를 만들어 줘.",
+      "customize": "코드 대신 scrapling extract get 명령으로 페이지의 필요한 부분만 .md 파일로 저장하는 법을 알려 줘. 내가 정한 공개 페이지 몇 개를 차례로 받되 robots.txt를 확인하고 요청 사이에 쉬게 해 줘."
+    }
+  },
+  {
+    "repo": "discordjs/discord.js",
+    "stepPrompts": {
+      "setup": "Node.js를 확인하고 npm create discord-bot으로 자바스크립트 봇 프로젝트를 만들어 줘. 디스코드 개발자 포털에서 봇을 만들어 서버에 초대하는 법과, .env의 DISCORD_TOKEN과 APPLICATION_ID에 뭘 넣는지도 알려 줘.",
+      "run": "만들어진 프로젝트에서 슬래시 명령을 서버에 등록하는 npm run deploy와 봇을 켜는 npm start를 차례로 실행하고, 디스코드에서 /ping이 답하는지 확인하게 도와줘.",
+      "customize": "src/commands 폴더에 /공지 명령을 추가해 줘. 제목과 내용을 입력하면 보기 좋은 임베드로 올리고, 메시지 관리 권한이 있는 사람만 쓸 수 있게 해 줘."
+    }
+  },
+  {
+    "repo": "firecrawl/firecrawl",
+    "stepPrompts": {
+      "setup": "가상환경에 firecrawl 파이썬 패키지를 설치하고, 발급받은 API 키를 .env의 FIRECRAWL_API_KEY에서 읽도록 준비해 줘. 클라우드 대신 내 컴퓨터에서 도는 Firecrawl Local과 무엇이 다른지도 짧게 비교해 줘.",
+      "run": "Firecrawl의 app.scrape에 formats=[\"markdown\"]을 줘서 공개 페이지 한 곳을 마크다운으로 받아 page.md로 저장하는 crawl.py를 만들어 줘.",
+      "customize": "문서 사이트 하나를 app.map으로 주소부터 훑고, 필요한 페이지만 app.crawl로 최대 10쪽(limit=10)까지 받아 파일로 나눠 저장해 줘. 사용량이 갑자기 늘지 않게 실행 전에 페이지 수를 보여 주고 물어봐 줘."
+    }
+  },
+  {
+    "repo": "grammyjs/grammY",
+    "stepPrompts": {
+      "setup": "새 폴더에 npm으로 grammy를 설치하고 BotFather에서 받은 토큰을 .env에서 읽게 준비해 줘. README 예제처럼 토큰을 bot.js 안에 직접 적지 않게 해 줘.",
+      "run": "받은 글을 'Echo: '를 붙여 돌려주는 grammY 봇을 bot.js로 만들고 node bot.js로 켜 줘. bot.on(\"message:text\")와 bot.start()가 각각 무슨 일을 하는지도 설명해 줘.",
+      "customize": "grammY 봇에 /menu 명령을 넣어 오늘의 학식을 알려 주게 해 줘. 메뉴는 menu.json 파일에서 읽고, 학생식당과 교직원식당을 메시지 아래 버튼으로 고르게 만들어 줘."
+    }
+  },
+  {
+    "repo": "huginn/huginn",
+    "stepPrompts": {
+      "setup": "Docker로 ghcr.io/huginn/huginn 이미지를 3000번 포트에 띄워 줘. 처음 켤 때 로그에 한 번만 나오는 admin 비밀번호를 찾는 법과, SEED_PASSWORD로 직접 정하는 법을 알려 줘.",
+      "run": "localhost:3000에 admin으로 로그인해서 학교 공지 RSS를 읽는 RssAgent를 만들고, Dry Run으로 어떤 이벤트가 나오는지 확인하는 순서를 알려 줘.",
+      "customize": "RssAgent가 모은 새 글을 EmailDigestAgent로 넘겨 매일 아침 메일 한 통으로 묶어 보내 줘. RSS가 없는 공개 페이지는 WebsiteAgent로 제목만 뽑고, 메일 비밀번호는 Huginn 환경 변수에만 두게 해 줘."
+    }
+  },
+  {
+    "repo": "louislam/uptime-kuma",
+    "stepPrompts": {
+      "setup": "Uptime Kuma를 Docker로 설치해 줘. louislam/uptime-kuma:2 이미지를 쓰고, 기록이 남도록 볼륨을 붙이고, 내 컴퓨터에서만 접속되게 127.0.0.1:3001로 묶어 줘.",
+      "run": "localhost:3001에서 계정을 만들고 내 홈페이지를 HTTP(s) 모니터로 등록해 줘. 확인 간격은 얼마가 적당한지, 그래프와 인증서 만료 정보는 어디서 보는지도 알려 줘.",
+      "customize": "사이트가 멈추면 디스코드나 텔레그램으로 알림이 오게 하고, 페이지에 특정 단어가 있는지까지 보는 키워드 모니터를 추가해 줘. 동아리원에게 보여 줄 상태 페이지(Status Page)도 만드는 법을 알려 줘."
+    }
+  },
+  {
+    "repo": "microsoft/playwright",
+    "stepPrompts": {
+      "setup": "파이썬 가상환경에 playwright를 설치하고 playwright install chromium으로 브라우저를 받아 줘. 설치 용량과, 내가 쓰는 크롬과 따로 관리된다는 점도 설명해 줘.",
+      "run": "공개 페이지 하나를 열어 제목과 본문 첫 문단을 출력하고, 전체 화면을 page.png로 캡처하는 read_page.py를 Playwright로 만들어 줘.",
+      "customize": "playwright codegen으로 내가 브라우저에서 클릭한 과정을 코드로 기록해 줘. 그 코드를 바탕으로 매일 같은 공개 페이지를 캡처해 날짜 이름으로 저장하게 바꾸고, 로그인 페이지는 다루지 마."
+    }
+  },
+  {
+    "repo": "nocodb/nocodb",
+    "stepPrompts": {
+      "setup": "README의 'Docker with SQLite' 방식으로 NocoDB를 8080번 포트에 띄워 줘. 컨테이너를 지워도 표가 남도록 내 폴더를 /usr/app/data에 연결하는 -v 옵션을 꼭 넣어 줘.",
+      "run": "localhost:8080/dashboard에서 가입한 뒤, 엑셀 파일을 가져와 표로 만들고 상태 열을 기준으로 칸반 보기를 추가하는 순서를 알려 줘.",
+      "customize": "NocoDB의 폼 보기로 동아리 가입 신청서를 만들어 링크로 공유하고, 신청이 들어오면 웹훅으로 디스코드에 알림을 보내 줘. 전화번호 같은 개인정보 열은 공유 보기에서 숨기게 해 줘."
+    }
+  },
+  {
+    "repo": "node-red/node-red",
+    "stepPrompts": {
+      "setup": "npm으로 node-red를 전역 설치하고 node-red 명령으로 켜 줘. 윈도우와 맥에서 권한 오류가 날 때 어떻게 다른지, localhost:1880 편집 화면이 열리는지 확인하는 법도 알려 줘.",
+      "run": "Node-RED에서 inject 노드와 debug 노드를 이어 배포하고, 버튼을 누르면 오른쪽 디버그 창에 현재 시각이 나오는 첫 흐름을 만들게 도와줘.",
+      "customize": "30분마다 공개 날씨 API를 http request 노드로 불러와 function 노드에서 기온만 꺼내고, 기준보다 낮으면 파일에 기록하는 흐름을 가져오기용 JSON으로 만들어 줘. settings.js의 adminAuth로 편집 화면에 비밀번호를 거는 법도 알려 줘."
+    }
+  },
+  {
+    "repo": "puppeteer/puppeteer",
+    "stepPrompts": {
+      "setup": "새 Node.js 프로젝트에 puppeteer를 설치해 줘. 설치 스크립트가 막혀 크롬이 안 받아졌으면 npx puppeteer browsers install로 직접 받는 법까지 알려 줘.",
+      "run": "공개 웹페이지를 화면 없이(headless) 열어 제목을 출력하고 A4 PDF로 저장하는 read_page.js를 puppeteer로 만들어 줘.",
+      "customize": "주소 목록을 urls.txt에 적어 두면 페이지마다 같은 크기(setViewport)로 화면을 캡처해 번호 이름으로 저장하게 바꿔 줘. 한 페이지가 실패해도 멈추지 말고 실패한 주소만 따로 적어 줘."
+    }
+  },
+  {
+    "repo": "Rapptz/discord.py",
+    "stepPrompts": {
+      "setup": "가상환경에 discord.py를 설치하고 디스코드 개발자 포털에서 봇을 만들어 줘. 메시지를 읽으려면 Message Content Intent를 켜야 하는 위치와, 토큰을 DISCORD_TOKEN 환경 변수로 넣는 법을 알려 줘.",
+      "run": "채팅에 >ping을 치면 pong이라고 답하는 봇을 commands.Bot으로 만들어 bot.py에 저장하고 실행하게 도와줘. intents.message_content를 켠 이유도 주석으로 적어 줘.",
+      "customize": "discord.py 봇에 출석 명령을 추가해 줘. >출석을 치면 이름과 시간을 SQLite에 하루 한 번만 저장하고, >출석현황으로 이번 달 횟수를 보여 줘."
+    }
+  },
+  {
+    "repo": "SeleniumHQ/selenium",
+    "stepPrompts": {
+      "setup": "파이썬용 Selenium을 가상환경에 pip install selenium으로 설치해 줘. 크롬 드라이버는 Selenium Manager가 알아서 맞춰 받게 하고, 예전에 PATH에 넣어 둔 chromedriver가 버전 충돌을 내지 않는지도 확인해 줘.",
+      "run": "크롬을 열어 공개 페이지에 들어가 제목을 출력하고, By.CSS_SELECTOR로 목록 글자를 뽑은 다음 브라우저를 닫는 Selenium 예제를 만들어 줘.",
+      "customize": "글자가 늦게 뜨는 페이지에서도 실패하지 않게 time.sleep 대신 WebDriverWait로 기다리도록 바꿔 줘. 뽑은 내용은 CSV로 저장하고, 화면 없이 도는 headless 옵션도 켜고 끌 수 있게 해 줘."
+    }
+  }
+]
