@@ -77,6 +77,18 @@ function stepBody(title: string, lines: string[], commands: string[], note: stri
   return [title, ...lines, "", ...commands, "", note].filter((line) => line !== "").join("\n");
 }
 
+/**
+ * Scripts the run step needs but the repo does not ship, such as `python merge.py` for a library.
+ * The first-run prompt has to create them. Apps ("web", "cli") bring their own files.
+ */
+export function filesToCreate(project: ProjectCard): string[] {
+  if (project.kind !== "repo" || project.form === "web" || project.form === "cli") return [];
+  return project.run.flatMap((line) => {
+    const file = /^(?:python3?|node|streamlit run) ([\w.-]+\.(?:py|js|mjs))$/.exec(line.trim())?.[1];
+    return file && project.files.includes(file) ? [file] : [];
+  });
+}
+
 function repoHint(project: ProjectCard, id: GuideStepId): string | null {
   if (!project.stepPrompts) return null;
   if (id === "prep") return project.stepPrompts.setup;
@@ -84,7 +96,16 @@ function repoHint(project: ProjectCard, id: GuideStepId): string | null {
   return project.stepPrompts.customize;
 }
 
-export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool): GuideStep[] {
+/**
+ * `ownGoal` is false when the visitor wrote no goal and `ctx.query` is only the repo's headline.
+ * With an own goal the repo's sample requests must not compete with it.
+ */
+export function buildGuide(
+  project: ProjectCard,
+  ctx: GuideContext,
+  tool: AiTool,
+  { ownGoal = true }: { ownGoal?: boolean } = {},
+): GuideStep[] {
   const head = header(tool, project, ctx);
   const template = aiToolTemplate(tool);
   const library = project.kind === "repo" && (project.form === "library" || project.form === "framework");
@@ -98,7 +119,8 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
 
   const prepAsk = repoHint(project, "prep");
   const runAsk = repoHint(project, "run");
-  const tuneAsk = repoHint(project, "tune");
+  const tuneAsk = ownGoal ? null : repoHint(project, "tune");
+  const newFiles = filesToCreate(project);
 
   return [
     {
@@ -143,7 +165,14 @@ export function buildGuide(project: ProjectCard, ctx: GuideContext, tool: AiTool
         fresh
           ? "아래 파일만 새로 만들어라. 다른 프레임워크로 바꾸지 마라. 패키지의 현재 README 예시를 기준으로 하고, 없는 API를 만들지 마라."
           : "업스트림 프로젝트를 다시 구현하지 마라. 공식 빠른 시작으로 한 번 실행해라.",
-        runAsk ? `이 저장소에 맞춘 요청: ${runAsk}` : "",
+        newFiles.length > 0
+          ? `${newFiles.join(", ")} 파일은 저장소에 들어 있지 않고 아직 없다. 지금 새로 만들어야 하니 전체 내용과, 어느 폴더에 저장하고 어떻게 실행하는지 줘라.`
+          : "",
+        runAsk
+          ? ownGoal
+            ? `첫 실행 예시: ${runAsk} (예시가 목표 문장과 다르면 목표 문장을 따라라.)`
+            : `이 저장소에 맞춘 요청: ${runAsk}`
+          : "",
         "1. 파일의 전체 내용을 생략 없이 줘라. 이미 있는 앱이면 실행 명령만 줘라.",
         "2. 성공했을 때 보여야 하는 출력을 한 줄로 적어라.",
         "3. 실패하면 볼 로그를 적어라.",

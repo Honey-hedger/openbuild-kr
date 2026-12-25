@@ -31,7 +31,7 @@ insert into public.curated_repos (full_name, name, owner, category, categories, 
 ('open-webui/open-webui', 'open-webui', 'open-webui', 'agent', array['agent', 'productivity']::text[], 'Ollama나 호환 API 위에 얹는 웹 채팅 화면입니다.', 'Ollama나 호환 API 위에 얹는 웹 채팅 화면입니다. 브라우저에서 문서를 올리고 질문하는 형태로 쓰기 좋습니다. 도커가 편하고, 완전 로컬로 쓰려면 Ollama를 같이 띄웁니다.', array['브라우저에서 문서를 올리고 질문하는 형태로 쓰기 좋습니다.']::text[], array['local', 'llm', 'document']::text[], 'intermediate', 'docker', 40, '자체 라이선스', 'Svelte', 161456, '2026-12-18', 'main', 'https://github.com/open-webui/open-webui', false),
 ('crewAIInc/crewAI', 'crewAI', 'crewAIInc', 'agent', array['agent']::text[], '역할을 나눈 여러 에이전트가 일을 나눠 하게 하는 프레임워크입니다.', '역할을 나눈 여러 에이전트가 일을 나눠 하게 하는 프레임워크입니다. 조사, 요약, 작성처럼 단계를 역할로 쪼갤 때 맞습니다. 실제로 답하려면 모델 API 키가 필요합니다.', array['조사, 요약, 작성처럼 단계를 역할로 쪼갤 때 맞습니다.']::text[], array['agent', 'llm']::text[], 'intermediate', 'python', 25, 'MIT', 'Python', 62025, '2026-12-18', 'main', 'https://github.com/crewAIInc/crewAI', false),
 ('langchain-ai/langchain', 'langchain', 'langchain-ai', 'agent', array['agent']::text[], '모델, 도구, 검색을 이어 에이전트를 만드는 플랫폼입니다.', '모델, 도구, 검색을 이어 에이전트를 만드는 플랫폼입니다. 문서 검색이나 도구 호출을 직접 설계할 때 선택지가 넓습니다. 범위가 커서 작은 스크립트에는 과한 경우가 많습니다. 모델 API가 필요합니다.', array['문서 검색이나 도구 호출을 직접 설계할 때 선택지가 넓습니다.']::text[], array['agent', 'llm', 'document']::text[], 'advanced', 'python', 60, 'MIT', 'Python', 150954, '2026-12-18', 'master', 'https://github.com/langchain-ai/langchain', false),
-('Stirling-Tools/Stirling-PDF', 'Stirling-PDF', 'Stirling-Tools', 'pdf', array['pdf']::text[], 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요.', 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요. 파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요. Docker 한 줄이면 바로 띄워서 브라우저로 사용할 수 있어요.', array['파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요.']::text[], array['pdf']::text[], 'beginner', 'docker', 20, null, 'TypeScript', 99151, '2026-12-18', 'main', 'https://github.com/Stirling-Tools/Stirling-PDF', true),
+('Stirling-Tools/Stirling-PDF', 'Stirling-PDF', 'Stirling-Tools', 'pdf', array['pdf']::text[], 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요.', 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요. 파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요. Docker 한 줄이면 바로 띄워서 브라우저로 사용할 수 있어요.', array['파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요.']::text[], array['pdf', 'merge', 'split']::text[], 'beginner', 'docker', 20, null, 'TypeScript', 99151, '2026-12-18', 'main', 'https://github.com/Stirling-Tools/Stirling-PDF', true),
 ('ocrmypdf/OCRmyPDF', 'OCRmyPDF', 'ocrmypdf', 'pdf', array['pdf']::text[], '스캔한 PDF에 글자 인식(OCR)을 입혀서 검색·복사가 되게 바꿔 주는 도구예요.', '스캔한 PDF에 글자 인식(OCR)을 입혀서 검색·복사가 되게 바꿔 주는 도구예요. 종이 강의자료나 스캔본 논문을 ''글자가 살아있는 PDF''로 만들 수 있어요. 한국어 인식 데이터를 추가하면 한글 문서도 처리할 수 있어요.', array['종이 강의자료나 스캔본 논문을 ''글자가 살아있는 PDF''로 만들 수 있어요.']::text[], array['pdf', 'ocr']::text[], 'intermediate', 'python', 25, 'MPL-2.0', 'Python', 35580, '2026-12-17', 'main', 'https://github.com/ocrmypdf/OCRmyPDF', false),
 ('microsoft/markitdown', 'markitdown', 'microsoft', 'pdf', array['pdf']::text[], 'PDF·워드·엑셀·PPT 파일을 깔끔한 마크다운 텍스트로 바꿔 주는 마이크로소프트의 도구예요.', 'PDF·워드·엑셀·PPT 파일을 깔끔한 마크다운 텍스트로 바꿔 주는 마이크로소프트의 도구예요. 변환된 텍스트를 ChatGPT·Claude에 붙여넣으면 문서 요약·질문이 훨씬 정확해져요. pip 설치 후 명령어 한 줄로 바로 쓸 수 있어요.', array['변환된 텍스트를 ChatGPT·Claude에 붙여넣으면 문서 요약·질문이 훨씬 정확해져요.']::text[], array['pdf', 'markdown', 'document']::text[], 'beginner', 'python', 10, 'MIT', 'Python', 202645, '2026-12-14', 'main', 'https://github.com/microsoft/markitdown', true),
 ('opendatalab/MinerU', 'MinerU', 'opendatalab', 'pdf', array['pdf']::text[], '복잡한 PDF(논문·교재)를 수식·표·그림까지 살려서 마크다운으로 변환하는 도구예요.', '복잡한 PDF(논문·교재)를 수식·표·그림까지 살려서 마크다운으로 변환하는 도구예요. 수식이 많은 이공계 자료를 AI에 넣거나 노트로 옮길 때 특히 유용해요. GPU가 있으면 더 빠르지만 CPU로도 실행할 수 있어요.', array['수식이 많은 이공계 자료를 AI에 넣거나 노트로 옮길 때 특히 유용해요.']::text[], array['pdf', 'markdown']::text[], 'intermediate', 'python', 40, null, 'Python', 85403, '2026-12-18', 'master', 'https://github.com/opendatalab/MinerU', false),
@@ -286,9 +286,10 @@ cannot import name', array['ModuleNotFoundError', 'No module named', 'ImportErro
 
 어떤 패키지를 설치해야 하는지(모듈 이름과 pip 패키지 이름이 다를 수 있음), 가상환경을 어떻게 켜고 설치하는지 명령어로 알려 줘.'),
 ('npm-eacces', 'permission', 'npm 설치 중 권한 거부(EACCES)가 날 때', 'EACCES
-permission denied
+EACCES: permission denied
 npm ERR! code EACCES
-Missing write access', array['EACCES', 'permission denied', 'npm ERR! code EACCES', 'Missing write access']::text[], 'mac', 'npm이 관리자만 쓸 수 있는 시스템 폴더에 파일을 저장하려다가 거절당한 거예요.', array['sudo 를 붙이지 말고, 전역(-g) 설치 대신 프로젝트 폴더 안에서 npm install 을 실행하세요.', '전역 설치가 꼭 필요하면 nvm으로 Node.js를 다시 설치하세요: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash 후 nvm install --lts', '이미 꼬였다면 sudo chown -R $(whoami) ~/.npm 으로 npm 폴더 소유자를 내 계정으로 바꾸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 npm 설치 중 아래 권한 오류가 났어.
+npm error code EACCES
+Missing write access', array['EACCES', 'EACCES: permission denied', 'npm ERR! code EACCES', 'npm error code EACCES', 'Missing write access']::text[], 'mac', 'npm이 관리자만 쓸 수 있는 시스템 폴더에 파일을 저장하려다가 거절당한 거예요.', array['sudo 를 붙이지 말고, 전역(-g) 설치 대신 프로젝트 폴더 안에서 npm install 을 실행하세요.', '전역 설치가 꼭 필요하면 nvm으로 Node.js를 다시 설치하세요: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash 후 nvm install --lts', '이미 꼬였다면 sudo chown -R $(whoami) ~/.npm 으로 npm 폴더 소유자를 내 계정으로 바꾸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 npm 설치 중 아래 권한 오류가 났어.
 
 {{error}}
 
@@ -554,10 +555,11 @@ Failed to establish a new connection', array['ECONNREFUSED', 'ERR_CONNECTION_REF
 {{error}}
 
 어느 쪽이 꺼져 있는지 확인하는 순서를 알려 줘.'),
-('script-permission-denied', 'permission', '파일 실행·접근 권한이 없다고 나올 때', 'zsh: permission denied
+('script-permission-denied', 'permission', '파일 실행·접근 권한이 없다고 나올 때', 'permission denied
+zsh: permission denied
 PermissionError
 Operation not permitted
-Access is denied', array['zsh: permission denied', 'PermissionError', 'Operation not permitted', 'Access is denied']::text[], 'all', '실행 권한이 없는 파일을 실행했거나, 쓰기 권한이 없는 폴더에 저장하려고 했어요.', array['스크립트라면 chmod +x 파일이름 으로 실행 권한을 주세요. (Mac·Linux)', '파일이 다른 프로그램(엑셀 등)에서 열려 있으면 닫고 다시 시도하세요.', '시스템 폴더 대신 내 문서·프로젝트 폴더에서 작업하세요. sudo 는 이유를 알 때만 쓰세요.']::text[], '나는 코딩 초보자야. {{os}}에서 파일을 실행하거나 저장했더니 이런 에러가 났어.
+Access is denied', array['permission denied', 'zsh: permission denied', 'PermissionError', 'Operation not permitted', 'Access is denied']::text[], 'all', '실행 권한이 없는 파일을 실행했거나, 쓰기 권한이 없는 폴더에 저장하려고 했어요.', array['파일이 다른 프로그램(엑셀, PDF 뷰어 등)에서 열려 있으면 닫고 다시 시도하세요.', '스크립트라면 chmod +x 파일이름 으로 실행 권한을 주세요. (Mac·Linux)', '시스템 폴더 대신 내 문서·프로젝트 폴더에서 작업하세요. sudo 는 이유를 알 때만 쓰세요.']::text[], '나는 코딩 초보자야. {{os}}에서 파일을 실행하거나 저장했더니 이런 에러가 났어.
 
 {{error}}
 

@@ -104,8 +104,9 @@
     "titleKo": "npm 설치 중 권한 거부(EACCES)가 날 때",
     "matchKeywords": [
       "EACCES",
-      "permission denied",
+      "EACCES: permission denied",
       "npm ERR! code EACCES",
+      "npm error code EACCES",
       "Missing write access"
     ],
     "os": "mac",
@@ -735,6 +736,7 @@
     "category": "permission",
     "titleKo": "파일 실행·접근 권한이 없다고 나올 때",
     "matchKeywords": [
+      "permission denied",
       "zsh: permission denied",
       "PermissionError",
       "Operation not permitted",
@@ -743,8 +745,8 @@
     "os": "all",
     "plainCauseKo": "실행 권한이 없는 파일을 실행했거나, 쓰기 권한이 없는 폴더에 저장하려고 했어요.",
     "quickFixStepsKo": [
+      "파일이 다른 프로그램(엑셀, PDF 뷰어 등)에서 열려 있으면 닫고 다시 시도하세요.",
       "스크립트라면 chmod +x 파일이름 으로 실행 권한을 주세요. (Mac·Linux)",
-      "파일이 다른 프로그램(엑셀 등)에서 열려 있으면 닫고 다시 시도하세요.",
       "시스템 폴더 대신 내 문서·프로젝트 폴더에서 작업하세요. sudo 는 이유를 알 때만 쓰세요."
     ],
     "aiFixPromptKo": "나는 코딩 초보자야. {{os}}에서 파일을 실행하거나 저장했더니 이런 에러가 났어.\n\n{{error}}\n\n권한을 최소한으로 주고 해결하는 방법을 알려 줘."

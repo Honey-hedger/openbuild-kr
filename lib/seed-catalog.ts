@@ -730,7 +730,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     language: "TypeScript",
     difficulty: "beginner",
     categories: ["pdf"],
-    tags: ["pdf"],
+    tags: ["pdf", "merge", "split"],
     prerequisites: ["Docker"],
     form: "web",
     heavy: true,
