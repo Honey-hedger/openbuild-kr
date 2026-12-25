@@ -1,5 +1,6 @@
 import { aiToolTemplate } from "./ai-tool-templates";
 import { classifyQuery } from "./classify";
+import { installLines } from "./install-steps";
 import { buildScratch } from "./scratch";
 import type { StarterKind } from "./starter-kit";
 import { AI_TOOL_LABEL, type AiTool, type Ops, type ProjectCard, type Where } from "./types";
@@ -104,14 +105,44 @@ function securityRules(env: ScratchEnv, cost: ScratchCost): string[] {
   return rules;
 }
 
+/** First features for goals that keep records. Order matters: the more specific word wins. */
+const RECORD_FEATURES: Array<[RegExp, string[]]> = [
+  [/출석|출결/, ["이름 추가·삭제", "날짜별로 출석·지각·결석 누르기", "사람별·날짜별로 모아 보기"]],
+  [/가계부|지출|용돈|장부/, ["날짜·금액·분류 적기", "이번 달 합계 보기", "분류별 합계 보기"]],
+  [/재고|비품|물품/, ["물건 이름과 수량 적기", "들어오고 나갈 때 수량 바꾸기", "수량이 적은 물건 표시하기"]],
+  [/예약/, ["날짜·시간·이름 적기", "겹치는 시간 막기", "날짜별로 보기"]],
+  [/할\s*일|투두|todo|습관|일정/i, ["항목 추가·삭제", "끝낸 항목 체크하기", "날짜별로 보기"]],
+  [/일기|메모|독서|기록/, ["날짜와 내용 적기", "고치기·삭제", "날짜나 낱말로 찾기"]],
+];
+
+/** null when the goal is not about keeping records. */
+function featuresFor(query: string): string[] | null {
+  return RECORD_FEATURES.find(([pattern]) => pattern.test(query))?.[1] ?? null;
+}
+
+function storageLine(env: ScratchEnv, cost: ScratchCost, streamlit: boolean): string {
+  const backup = "CSV 파일로 내려받는 버튼을 둔다";
+  if (env === "pc" || streamlit) {
+    const hosted =
+      streamlit && cost === "free-deploy"
+        ? " 무료 호스팅은 다시 시작하면 이 파일이 지워질 수 있으니 CSV로 다시 올리는 버튼도 둔다."
+        : "";
+    return `저장: SQLite 파일(data.db) 하나에 저장해 껐다 켜거나 새로 고쳐도 남게 하고, ${backup}.${hosted}`;
+  }
+  return `저장: 이 기기의 브라우저 저장소(IndexedDB)에 저장해 새로 고쳐도 남게 하고, ${backup}. 다른 기기와는 공유되지 않는다고 화면에 적는다.`;
+}
+
 export function buildScratchPlan(rawQuery: string, env: ScratchEnv, cost: ScratchCost): ScratchPlan {
   const query = cleanGoal(rawQuery) || "한 가지 일을 처리하는 작은 도구";
   const ops: Ops = cost;
   const core = buildScratch({ query, where: envToWhere(env), experience: "none", ops }, classifyQuery(query));
   const python = isPythonCore(core);
   const packages = corePackages(core);
-  const coreTitle = core.title.replace(/^새로 만들기 · /, "");
-  const coreSummary = core.headlineKo ?? core.summaryKo[0];
+  const coreText = core.headlineKo ?? core.summaryKo[0];
+  const features = featuresFor(query);
+  // The fallback texts describe a script. On the web or a phone, or for a known kind of record app, the goal says it better.
+  const generic = features !== null || (env !== "pc" && /스크립트|파이썬|폴더/.test(coreText));
+  const coreSummary = generic ? query : coreText;
 
   let stack: string[];
   let stackLabel: string;
@@ -180,6 +211,7 @@ export function buildScratchPlan(rawQuery: string, env: ScratchEnv, cost: Scratc
       : env === "mobile"
         ? "폰 화면 한 장: 입력 → 결과. 엄지로 누르는 버튼은 44px 이상."
         : "화면 한 장: 입력 → 결과. 결과를 복사·내려받기할 수 있게.",
+    ...(features ? [`꼭 넣을 기능: ${features.join(" / ")}`, storageLine(env, cost, streamlit)] : []),
     "제외: 로그인, 결제, 관리자 화면, 여러 사용자 데이터베이스.",
   ];
 
@@ -189,7 +221,7 @@ export function buildScratchPlan(rawQuery: string, env: ScratchEnv, cost: Scratc
     query,
     env,
     cost,
-    title: coreTitle,
+    title: generic ? query.slice(0, 40) : core.title.replace(/^새로 만들기 · /, ""),
     stackLabel,
     stack,
     mvp,
@@ -283,9 +315,10 @@ export function buildScratchPrompt(plan: ScratchPlan, tool: AiTool): string {
     ...plan.security.map((item) => `- ${item}`),
     "",
     "지금 할 일 (설계 → 첫 실행까지만):",
+    ...(plan.mvp.some((item) => item.startsWith("꼭 넣을 기능")) ? [] : ["0. 목표에 꼭 필요한 기능을 세 개까지 먼저 제안하고, 저장해 둘 내용이 있는지도 알려라."]),
     "1. 위 폴더 구조가 목표에 맞는지 한 줄로 확인하고, 바꿀 점이 있으면 이유와 함께 먼저 말해라.",
     "2. 설치 명령을 순서대로 줘라. 참고:",
-    ...plan.install.map((line) => `   - ${line}`),
+    ...installLines(plan.install).map((line) => `   - ${line}`),
     "3. 첫 실행에 필요한 파일의 전체 내용을 생략 없이 줘라. 다른 프레임워크로 바꾸지 마라.",
     `4. 실행 명령(${plan.run.join(", ")})과 성공했을 때 보여야 하는 화면이나 출력을 한 줄로 적어라.`,
     "5. 실패하면 나에게 붙여 달라고 할 로그 위치를 적어라.",

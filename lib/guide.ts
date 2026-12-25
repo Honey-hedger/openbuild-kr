@@ -1,5 +1,6 @@
 import { aiToolTemplate } from "./ai-tool-templates";
 import { fillErrorPrompt, matchErrorPattern, type ErrorPattern } from "./error-patterns";
+import { installLines } from "./install-steps";
 import {
   AI_TOOL_LABEL,
   EXPERIENCE_LABEL,
@@ -42,7 +43,9 @@ function constraints(ctx: GuideContext): string {
         ? "가능하면 무료 한도로 실행하거나 정적인 페이지로 구성해라. 유료 서비스를 기본값으로 넣지 마라."
         : "추가 요금이 없게 내 컴퓨터에서 끝나게 해라. 유료 API를 기본 경로로 넣지 마라.";
   const where =
-    ctx.where === "web"
+    ctx.where === "mobile"
+      ? "설치와 실행은 PC에서 하고 결과는 폰에서 쓰는 흐름으로 해라. 공식 폰 앱이 있는지 README로 확인해 있으면 먼저 알려 주고, 없으면 같은 와이파이의 폰 브라우저로 열거나 결과 파일을 폰으로 옮기는 방법을 줘라."
+      : ctx.where === "web"
       ? "브라우저에서 쓰는 흐름으로 해라."
       : ctx.where === "pc"
         ? "내 컴퓨터의 터미널에서 실행하는 흐름으로 해라."
@@ -96,6 +99,20 @@ function repoHint(project: ProjectCard, id: GuideStepId): string | null {
   return project.stepPrompts.customize;
 }
 
+/** Step 2 note when the visitor wants a browser or a phone. The catalog commands are for a PC. */
+export function envNoteKo(project: ProjectCard, env: "web" | "mobile"): string {
+  // Apps may have a phone version (LocalSend, Tailscale), so only code libraries are ruled out here.
+  const code = project.form === "library" || project.form === "framework" || project.form === "bot";
+  if (env === "web") {
+    return project.form === "web"
+      ? "아래 안내로 PC에 설치한 뒤 브라우저에서 엽니다."
+      : "아래 안내는 PC 기준이에요. 브라우저에서 쓰고 싶다는 조건은 마지막 단계의 프롬프트에 함께 들어갑니다.";
+  }
+  return code
+    ? "이 도구는 폰에 설치할 수 없어요. PC에서 실행하고 결과를 폰에서 봅니다. 폰 화면이 꼭 필요하면 ‘새로 만들기’가 더 맞을 수 있어요."
+    : "아래 안내는 PC 기준이에요. 폰 앱이 따로 있는지, 폰 브라우저로 쓸 수 있는지는 마지막 단계의 프롬프트가 확인해 달라고 합니다.";
+}
+
 /**
  * `ownGoal` is false when the visitor wrote no goal and `ctx.query` is only the repo's headline.
  * With an own goal the repo's sample requests must not compete with it.
@@ -129,7 +146,7 @@ export function buildGuide(
       body: stepBody(
         "이 단계에서 확인할 것",
         project.prerequisites.map((item) => `- ${item}`),
-        project.install,
+        installLines(project.install),
         project.note,
       ),
       prompt: [
@@ -143,7 +160,7 @@ export function buildGuide(
         "2. 없으면 공식 설치 문서 링크와 설치 확인 명령을 줘라.",
         "3. 프로젝트 폴더, 가상환경, 패키지 설치 명령을 한 번에 줘라.",
         "이미 알고 있는 설치 힌트:",
-        ...project.install.map((line) => `- ${line}`),
+        ...installLines(project.install).map((line) => `- ${line}`),
       ]
         .filter((line) => line !== "")
         .join("\n"),

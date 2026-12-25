@@ -1,4 +1,5 @@
-import type { ProjectCard } from "./types";
+import { installLines } from "./install-steps";
+import type { AiTool, ProjectCard } from "./types";
 
 export type StarterKind = "claude" | "cursor" | "generic";
 
@@ -7,6 +8,22 @@ export const STARTER_KINDS: Array<{ id: StarterKind; label: string; filename: st
   { id: "cursor", label: ".cursorrules", filename: ".cursorrules" },
   { id: "generic", label: "범용 AI 지시문", filename: "AI-INSTRUCTIONS.md" },
 ];
+
+/** Chat tools have no project folder: the rules go into the conversation, before the first prompt. */
+export function isChatTool(tool: AiTool | null): boolean {
+  return tool === "chatgpt" || tool === "claude" || tool === "grok";
+}
+
+export function starterHint(tool: AiTool | null, filename: string, action: "copy" | "download"): string {
+  if (isChatTool(tool)) {
+    return action === "copy"
+      ? "복사했어요. 새 채팅에 먼저 붙여 넣어 보내고, 다음 단계의 프롬프트를 같은 채팅에 이어서 보내세요."
+      : `내려받았어요. 새 채팅에 ${filename} 파일을 첨부해 보내고, 다음 단계의 프롬프트를 이어서 보내세요.`;
+  }
+  return action === "copy"
+    ? `복사했어요. 이제 프로젝트 폴더에 ${filename} 파일로 붙여넣으세요.`
+    : `내려받았어요. ${filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`;
+}
 
 function headerFor(kind: StarterKind): string {
   if (kind === "claude") return "이 파일은 Claude Code가 저장소를 다룰 때 읽는 규칙이다.";
@@ -35,7 +52,7 @@ export function buildStarterKit(project: ProjectCard, kind: StarterKind): string
     project.setupMinutes ? `- 예상 준비 시간: 약 ${project.setupMinutes}분` : "",
     "",
     "## 설치 힌트",
-    ...project.install.map((item) => `- ${item}`),
+    ...installLines(project.install).map((item) => `- ${item}`),
     "",
     "## 실행 힌트",
     ...project.run.map((item) => `- ${item}`),

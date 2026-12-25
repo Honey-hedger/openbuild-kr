@@ -245,7 +245,15 @@ insert into public.error_patterns (id, category, title_ko, pattern, match_keywor
 python: command not found
 Python was not found
 python3: command not found
-명령을 찾을 수 없습니다', array['''python'' is not recognized', 'python: command not found', 'Python was not found', 'python3: command not found', '명령을 찾을 수 없습니다']::text[], 'all', '컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.', array['python.org에서 파이썬 3.11 이상을 설치하세요. Windows는 설치 첫 화면에서 ''Add python.exe to PATH''를 꼭 체크하세요.', '터미널을 완전히 닫았다가 다시 열고 python --version (Mac은 python3 --version)을 입력해 버전이 나오는지 확인하세요.', 'Windows에서 Microsoft Store가 열리면 설정 > 앱 > 앱 실행 별칭에서 python.exe, python3.exe 항목을 꺼 주세요.']::text[], '나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하려는데 아래 에러가 나왔어.
+''python''은(는) 내부 또는 외부 명령
+''python'' 용어가 cmdlet
+python: 명령을 찾을 수 없습니다
+python: 명령어를 찾을 수 없음
+''python3''은(는) 내부 또는 외부 명령
+''python3'' 용어가 cmdlet
+python3: 명령을 찾을 수 없습니다
+python3: 명령어를 찾을 수 없음
+''py''은(는) 내부 또는 외부 명령', array['''python'' is not recognized', 'python: command not found', 'Python was not found', 'python3: command not found', '''python''은(는) 내부 또는 외부 명령', '''python'' 용어가 cmdlet', 'python: 명령을 찾을 수 없습니다', 'python: 명령어를 찾을 수 없음', '''python3''은(는) 내부 또는 외부 명령', '''python3'' 용어가 cmdlet', 'python3: 명령을 찾을 수 없습니다', 'python3: 명령어를 찾을 수 없음', '''py''은(는) 내부 또는 외부 명령']::text[], 'all', '컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.', array['python.org에서 파이썬 3.11 이상을 설치하세요. Windows는 설치 첫 화면에서 ''Add python.exe to PATH''를 꼭 체크하세요.', '터미널을 완전히 닫았다가 다시 열고 python --version (Mac은 python3 --version)을 입력해 버전이 나오는지 확인하세요.', 'Windows에서 Microsoft Store가 열리면 설정 > 앱 > 앱 실행 별칭에서 python.exe, python3.exe 항목을 꺼 주세요.']::text[], '나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하려는데 아래 에러가 나왔어.
 
 {{error}}
 
@@ -254,7 +262,20 @@ python3: command not found
 node: command not found
 ''npm'' is not recognized
 npm: command not found
-npx: command not found', array['''node'' is not recognized', 'node: command not found', '''npm'' is not recognized', 'npm: command not found', 'npx: command not found']::text[], 'all', 'Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.', array['nodejs.org에서 LTS(안정) 버전을 내려받아 설치하세요.', '터미널을 완전히 닫고 다시 연 뒤 node -v 와 npm -v 를 입력해 버전 숫자가 나오는지 확인하세요.', '그래도 안 되면 컴퓨터를 재부팅한 뒤 다시 확인하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행하려는데 이 에러가 나와.
+npx: command not found
+''node''은(는) 내부 또는 외부 명령
+''node'' 용어가 cmdlet
+node: 명령을 찾을 수 없습니다
+node: 명령어를 찾을 수 없음
+''npm''은(는) 내부 또는 외부 명령
+''npm'' 용어가 cmdlet
+npm: 명령을 찾을 수 없습니다
+npm: 명령어를 찾을 수 없음
+''npx''은(는) 내부 또는 외부 명령
+''npx'' 용어가 cmdlet
+npx: 명령을 찾을 수 없습니다
+npx: 명령어를 찾을 수 없음
+''npx'' is not recognized', array['''node'' is not recognized', 'node: command not found', '''npm'' is not recognized', 'npm: command not found', 'npx: command not found', '''node''은(는) 내부 또는 외부 명령', '''node'' 용어가 cmdlet', 'node: 명령을 찾을 수 없습니다', 'node: 명령어를 찾을 수 없음', '''npm''은(는) 내부 또는 외부 명령', '''npm'' 용어가 cmdlet', 'npm: 명령을 찾을 수 없습니다', 'npm: 명령어를 찾을 수 없음', '''npx''은(는) 내부 또는 외부 명령', '''npx'' 용어가 cmdlet', 'npx: 명령을 찾을 수 없습니다', 'npx: 명령어를 찾을 수 없음', '''npx'' is not recognized']::text[], 'all', 'Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.', array['nodejs.org에서 LTS(안정) 버전을 내려받아 설치하세요.', '터미널을 완전히 닫고 다시 연 뒤 node -v 와 npm -v 를 입력해 버전 숫자가 나오는지 확인하세요.', '그래도 안 되면 컴퓨터를 재부팅한 뒤 다시 확인하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행하려는데 이 에러가 나와.
 
 {{error}}
 
@@ -316,7 +337,11 @@ KeyError', array['API key', 'OPENAI_API_KEY', '401 Unauthorized', 'Missing crede
 git: command not found
 xcrun: error: invalid active developer path
 fatal: unable to access
-Repository not found', array['''git'' is not recognized', 'git: command not found', 'xcrun: error: invalid active developer path', 'fatal: unable to access', 'Repository not found']::text[], 'all', '코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.', array['Windows: git-scm.com에서 Git을 설치 / Mac: 터미널에 xcode-select --install 입력', 'GitHub 저장소 페이지의 초록색 Code 버튼에서 HTTPS 주소를 그대로 복사해 git clone 주소 를 다시 실행하세요.', 'git 없이 받으려면 Code 버튼 > Download ZIP으로 내려받아 압축을 푸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 GitHub 저장소를 내려받으려는데 이 에러가 나왔어.
+Repository not found
+''git''은(는) 내부 또는 외부 명령
+''git'' 용어가 cmdlet
+git: 명령을 찾을 수 없습니다
+git: 명령어를 찾을 수 없음', array['''git'' is not recognized', 'git: command not found', 'xcrun: error: invalid active developer path', 'fatal: unable to access', 'Repository not found', '''git''은(는) 내부 또는 외부 명령', '''git'' 용어가 cmdlet', 'git: 명령을 찾을 수 없습니다', 'git: 명령어를 찾을 수 없음']::text[], 'all', '코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.', array['Windows: git-scm.com에서 Git을 설치 / Mac: 터미널에 xcode-select --install 입력', 'GitHub 저장소 페이지의 초록색 Code 버튼에서 HTTPS 주소를 그대로 복사해 git clone 주소 를 다시 실행하세요.', 'git 없이 받으려면 Code 버튼 > Download ZIP으로 내려받아 압축을 푸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 GitHub 저장소를 내려받으려는데 이 에러가 나왔어.
 
 {{error}}
 
@@ -351,7 +376,12 @@ has been blocked by CORS policy', array['CORS policy', 'Access-Control-Allow-Ori
 Is the docker daemon running
 error during connect
 dockerDesktopLinuxEngine
-docker: command not found', array['Cannot connect to the Docker daemon', 'Is the docker daemon running', 'error during connect', 'dockerDesktopLinuxEngine', 'docker: command not found']::text[], 'all', 'Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.', array['Docker Desktop 앱을 실행하고, 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.', 'docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.', 'Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 docker 명령을 실행했더니 아래 에러가 나왔어.
+docker: command not found
+''docker''은(는) 내부 또는 외부 명령
+''docker'' 용어가 cmdlet
+docker: 명령을 찾을 수 없습니다
+docker: 명령어를 찾을 수 없음
+''docker'' is not recognized', array['Cannot connect to the Docker daemon', 'Is the docker daemon running', 'error during connect', 'dockerDesktopLinuxEngine', 'docker: command not found', '''docker''은(는) 내부 또는 외부 명령', '''docker'' 용어가 cmdlet', 'docker: 명령을 찾을 수 없습니다', 'docker: 명령어를 찾을 수 없음', '''docker'' is not recognized']::text[], 'all', 'Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.', array['Docker Desktop이 없다면 docker.com에서 설치하고, 있다면 앱을 실행해 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.', 'docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.', 'Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 docker 명령을 실행했더니 아래 에러가 나왔어.
 
 {{error}}
 
@@ -478,7 +508,16 @@ To load an ES module', array['Cannot use import statement outside a module', 're
 ('pip-not-found', 'python', 'pip 명령을 찾을 수 없을 때', '''pip'' is not recognized
 pip: command not found
 pip3: command not found
-No module named pip', array['''pip'' is not recognized', 'pip: command not found', 'pip3: command not found', 'No module named pip']::text[], 'all', 'pip 가 설치되지 않았거나, 터미널이 pip 위치를 모르고 있어요.', array['pip 대신 python -m pip install 패키지 (Mac은 python3 -m pip) 로 실행해 보세요.', '그래도 안 되면 python -m ensurepip --upgrade 로 pip 를 설치하세요.', '가상환경을 만들고 활성화하면 그 안의 pip 를 바로 쓸 수 있어요.']::text[], '나는 코딩 초보자야. {{os}}에서 pip install 을 했더니 이런 에러가 났어.
+No module named pip
+''pip''은(는) 내부 또는 외부 명령
+''pip'' 용어가 cmdlet
+pip: 명령을 찾을 수 없습니다
+pip: 명령어를 찾을 수 없음
+''pip3''은(는) 내부 또는 외부 명령
+''pip3'' 용어가 cmdlet
+pip3: 명령을 찾을 수 없습니다
+pip3: 명령어를 찾을 수 없음
+''pip3'' is not recognized', array['''pip'' is not recognized', 'pip: command not found', 'pip3: command not found', 'No module named pip', '''pip''은(는) 내부 또는 외부 명령', '''pip'' 용어가 cmdlet', 'pip: 명령을 찾을 수 없습니다', 'pip: 명령어를 찾을 수 없음', '''pip3''은(는) 내부 또는 외부 명령', '''pip3'' 용어가 cmdlet', 'pip3: 명령을 찾을 수 없습니다', 'pip3: 명령어를 찾을 수 없음', '''pip3'' is not recognized']::text[], 'all', 'pip 가 설치되지 않았거나, 터미널이 pip 위치를 모르고 있어요.', array['pip 대신 python -m pip install 패키지 (Mac은 python3 -m pip) 로 실행해 보세요.', '그래도 안 되면 python -m ensurepip --upgrade 로 pip 를 설치하세요.', '가상환경을 만들고 활성화하면 그 안의 pip 를 바로 쓸 수 있어요.']::text[], '나는 코딩 초보자야. {{os}}에서 pip install 을 했더니 이런 에러가 났어.
 
 {{error}}
 
@@ -516,7 +555,11 @@ not found: manifest unknown', array['pull access denied', 'manifest unknown', 'r
 ('docker-compose-not-found', 'docker', 'docker-compose 명령을 찾을 수 없을 때', 'docker-compose: command not found
 ''docker-compose'' is not recognized
 docker: ''compose'' is not a docker command
-unknown shorthand flag: ''d'' in -d', array['docker-compose: command not found', '''docker-compose'' is not recognized', 'docker: ''compose'' is not a docker command', 'unknown shorthand flag: ''d'' in -d']::text[], 'all', '요즘 Docker는 docker-compose(하이픈) 대신 docker compose(띄어쓰기) 명령을 써요. 또는 compose 플러그인이 없어요.', array['docker-compose up -d 대신 docker compose up -d 로 실행하세요.', 'docker compose version 이 안 되면 Docker Desktop을 최신으로 업데이트하세요.', '리눅스는 공식 문서대로 docker-compose-plugin 패키지를 설치하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 README대로 compose 명령을 실행했더니 이런 에러가 났어.
+unknown shorthand flag: ''d'' in -d
+''docker-compose''은(는) 내부 또는 외부 명령
+''docker-compose'' 용어가 cmdlet
+docker-compose: 명령을 찾을 수 없습니다
+docker-compose: 명령어를 찾을 수 없음', array['docker-compose: command not found', '''docker-compose'' is not recognized', 'docker: ''compose'' is not a docker command', 'unknown shorthand flag: ''d'' in -d', '''docker-compose''은(는) 내부 또는 외부 명령', '''docker-compose'' 용어가 cmdlet', 'docker-compose: 명령을 찾을 수 없습니다', 'docker-compose: 명령어를 찾을 수 없음']::text[], 'all', '요즘 Docker는 docker-compose(하이픈) 대신 docker compose(띄어쓰기) 명령을 써요. 또는 compose 플러그인이 없어요.', array['docker-compose up -d 대신 docker compose up -d 로 실행하세요.', 'docker compose version 이 안 되면 Docker Desktop을 최신으로 업데이트하세요.', '리눅스는 공식 문서대로 docker-compose-plugin 패키지를 설치하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 README대로 compose 명령을 실행했더니 이런 에러가 났어.
 
 {{error}}
 

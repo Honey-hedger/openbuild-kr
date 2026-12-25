@@ -8,7 +8,15 @@
       "python: command not found",
       "Python was not found",
       "python3: command not found",
-      "명령을 찾을 수 없습니다"
+      "'python'은(는) 내부 또는 외부 명령",
+      "'python' 용어가 cmdlet",
+      "python: 명령을 찾을 수 없습니다",
+      "python: 명령어를 찾을 수 없음",
+      "'python3'은(는) 내부 또는 외부 명령",
+      "'python3' 용어가 cmdlet",
+      "python3: 명령을 찾을 수 없습니다",
+      "python3: 명령어를 찾을 수 없음",
+      "'py'은(는) 내부 또는 외부 명령"
     ],
     "os": "all",
     "plainCauseKo": "컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.",
@@ -28,7 +36,20 @@
       "node: command not found",
       "'npm' is not recognized",
       "npm: command not found",
-      "npx: command not found"
+      "npx: command not found",
+      "'node'은(는) 내부 또는 외부 명령",
+      "'node' 용어가 cmdlet",
+      "node: 명령을 찾을 수 없습니다",
+      "node: 명령어를 찾을 수 없음",
+      "'npm'은(는) 내부 또는 외부 명령",
+      "'npm' 용어가 cmdlet",
+      "npm: 명령을 찾을 수 없습니다",
+      "npm: 명령어를 찾을 수 없음",
+      "'npx'은(는) 내부 또는 외부 명령",
+      "'npx' 용어가 cmdlet",
+      "npx: 명령을 찾을 수 없습니다",
+      "npx: 명령어를 찾을 수 없음",
+      "'npx' is not recognized"
     ],
     "os": "all",
     "plainCauseKo": "Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.",
@@ -167,7 +188,11 @@
       "git: command not found",
       "xcrun: error: invalid active developer path",
       "fatal: unable to access",
-      "Repository not found"
+      "Repository not found",
+      "'git'은(는) 내부 또는 외부 명령",
+      "'git' 용어가 cmdlet",
+      "git: 명령을 찾을 수 없습니다",
+      "git: 명령어를 찾을 수 없음"
     ],
     "os": "all",
     "plainCauseKo": "코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.",
@@ -246,12 +271,17 @@
       "Is the docker daemon running",
       "error during connect",
       "dockerDesktopLinuxEngine",
-      "docker: command not found"
+      "docker: command not found",
+      "'docker'은(는) 내부 또는 외부 명령",
+      "'docker' 용어가 cmdlet",
+      "docker: 명령을 찾을 수 없습니다",
+      "docker: 명령어를 찾을 수 없음",
+      "'docker' is not recognized"
     ],
     "os": "all",
     "plainCauseKo": "Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.",
     "quickFixStepsKo": [
-      "Docker Desktop 앱을 실행하고, 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.",
+      "Docker Desktop이 없다면 docker.com에서 설치하고, 있다면 앱을 실행해 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.",
       "docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.",
       "Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요."
     ],
@@ -549,7 +579,16 @@
       "'pip' is not recognized",
       "pip: command not found",
       "pip3: command not found",
-      "No module named pip"
+      "No module named pip",
+      "'pip'은(는) 내부 또는 외부 명령",
+      "'pip' 용어가 cmdlet",
+      "pip: 명령을 찾을 수 없습니다",
+      "pip: 명령어를 찾을 수 없음",
+      "'pip3'은(는) 내부 또는 외부 명령",
+      "'pip3' 용어가 cmdlet",
+      "pip3: 명령을 찾을 수 없습니다",
+      "pip3: 명령어를 찾을 수 없음",
+      "'pip3' is not recognized"
     ],
     "os": "all",
     "plainCauseKo": "pip 가 설치되지 않았거나, 터미널이 pip 위치를 모르고 있어요.",
@@ -642,7 +681,11 @@
       "docker-compose: command not found",
       "'docker-compose' is not recognized",
       "docker: 'compose' is not a docker command",
-      "unknown shorthand flag: 'd' in -d"
+      "unknown shorthand flag: 'd' in -d",
+      "'docker-compose'은(는) 내부 또는 외부 명령",
+      "'docker-compose' 용어가 cmdlet",
+      "docker-compose: 명령을 찾을 수 없습니다",
+      "docker-compose: 명령어를 찾을 수 없음"
     ],
     "os": "all",
     "plainCauseKo": "요즘 Docker는 docker-compose(하이픈) 대신 docker compose(띄어쓰기) 명령을 써요. 또는 compose 플러그인이 없어요.",

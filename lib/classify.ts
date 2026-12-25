@@ -69,6 +69,12 @@ const DETECTORS: Detector[] = [
 
 const MERGE = /합치|합쳐|합칠|병합/;
 
+/** Merge tools in the catalog are PDF tools, so "영상 합치기" or "엑셀 합치기" must not pull them in. */
+export function wantsPdfMerge(query: string): boolean {
+  const text = query.trim().toLowerCase();
+  return MERGE.test(text) && (text.includes("pdf") || /^(?:파일\s*)?(?:합치기|병합하기|병합)$/.test(text));
+}
+
 const TOKEN_RULES: Array<[RegExp, string[]]> = [
   [/pdf/i, ["pdf"]],
   [/엑셀|xlsx/i, ["excel"]],
@@ -90,7 +96,6 @@ const TOKEN_RULES: Array<[RegExp, string[]]> = [
   [/브라우저|자동화/i, ["automation"]],
   [/에이전트|챗봇|ollama|\brag\b/i, ["llm"]],
   [/문서/i, ["document"]],
-  [MERGE, ["merge"]],
 ];
 
 function unique(values: string[]): string[] {
@@ -110,7 +115,7 @@ export function classifyQuery(rawQuery: string): Classified {
   const query = rawQuery.toLowerCase();
   const hits = DETECTORS.filter((detector) => detector.test.test(query));
   // "PDF 합치기" is not a table job, so the PDF defaults "table" and "excel" must not lift table extractors.
-  const mergeOnly = MERGE.test(query) && !/표|엑셀|xlsx/.test(query);
+  const mergeOnly = wantsPdfMerge(query) && !/표|엑셀|xlsx/.test(query);
   const wanted = (word: string) => !(mergeOnly && (word === "table" || word === "excel"));
   const tags = hits.flatMap((detector) => detector.tags ?? []).filter(wanted);
 
@@ -125,12 +130,13 @@ export function classifyQuery(rawQuery: string): Classified {
   if (/엑셀|xlsx/.test(query)) tags.push("excel");
   if (/pdf/i.test(query)) tags.push("pdf");
   if (/표/.test(query)) tags.push("table");
-  if (MERGE.test(query)) tags.push("merge");
+  if (wantsPdfMerge(query)) tags.push("merge");
   if (/쇼핑|단위|최저가|가격/.test(query)) tags.push("price");
 
   const detected = unique([
     ...hits.flatMap((detector) => detector.keywords).filter(wanted),
     ...TOKEN_RULES.flatMap(([pattern, words]) => (pattern.test(query) ? words : [])),
+    ...(wantsPdfMerge(query) ? ["merge"] : []),
   ]);
   const dictionary = matchKeywordDictionary(query);
   const keywords = unique([

@@ -3,6 +3,7 @@ import { BookmarkButton } from "@/components/bookmark-button";
 import { CategoryIconTile, categoryOfCard } from "@/components/category-icon";
 import { formatStars, languageColor } from "@/lib/format";
 import { repoHref, splitRepoName } from "@/lib/repo-route";
+import { USAGE_LABEL, usageOf } from "@/lib/usage";
 import { DIFFICULTY_LABEL, type ProjectCard } from "@/lib/types";
 
 const DIFFICULTY_CLASS = {
@@ -22,6 +23,7 @@ export function StoreCard({
   const parts = splitRepoName(project.id);
   const description = project.headlineKo ?? project.summaryKo[0];
   const category = categoryOfCard(project);
+  const usage = usageOf(project);
 
   const body = (
     <>
@@ -47,6 +49,7 @@ export function StoreCard({
         {project.stars !== null ? <span className="tabular-nums">★ {formatStars(project.stars)}</span> : null}
         {project.setupMinutes ? <span className="tabular-nums">~{project.setupMinutes}분</span> : null}
         <span className={DIFFICULTY_CLASS[project.difficulty]}>{DIFFICULTY_LABEL[project.difficulty]}</span>
+        {usage ? <span>{USAGE_LABEL[usage]}</span> : null}
       </div>
     </>
   );

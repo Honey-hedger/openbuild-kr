@@ -10,8 +10,10 @@ import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
 import { parseReadme } from "./readme-parse";
 import { SEED_REPOS, seedByName } from "./seed-catalog";
 import { stepPromptsFor, withStepPrompts } from "./step-prompts";
-import { buildStarterKit } from "./starter-kit";
-import { buildErrorPrompt, buildGuide, filesToCreate } from "./guide";
+import { buildStarterKit, starterHint } from "./starter-kit";
+import { buildErrorPrompt, buildGuide, envNoteKo, filesToCreate } from "./guide";
+import { installSteps } from "./install-steps";
+import { usageOf } from "./usage";
 import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
 import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
@@ -752,4 +754,82 @@ test("permission errors are diagnosed by who raised them", () => {
     ["permission denied while trying to connect to the Docker daemon socket", "docker-permission-denied"],
   ];
   for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
+});
+
+test("Korean Windows 'command not found' logs reach the right pattern", () => {
+  const cases: Array<[string, string]> = [
+    ["'python'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는\n배치 파일이 아닙니다.", "python-not-found"],
+    ["pip : 'pip' 용어가 cmdlet, 함수, 스크립트 파일 또는 실행할 수 있는 프로그램 이름으로 인식되지 않습니다.", "pip-not-found"],
+    ["'npm'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.", "node-not-found"],
+    ["git : 'git' 용어가 cmdlet, 함수, 스크립트 파일 이름으로 인식되지 않습니다.", "git-not-found"],
+    ["'docker'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.", "docker-daemon-not-running"],
+    ["bash: npm: 명령어를 찾을 수 없음", "node-not-found"],
+  ];
+  for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
+});
+
+test("install rows add the activation step, link releases, and copy only real commands", () => {
+  const pypdf = installSteps(seedByName("py-pdf/pypdf")!.install, { kind: "repo", id: "py-pdf/pypdf" });
+  assert.deepEqual(pypdf.map((step) => step.kind), ["command", "activate", "command"]);
+  const arranger = seedByName("pdfarranger/pdfarranger")!;
+  const [first] = installSteps(arranger.install, { kind: "repo", id: arranger.fullName });
+  assert.deepEqual(first.kind === "text" && first.href, "https://github.com/pdfarranger/pdfarranger/releases");
+  assert.match(first.kind === "text" ? first.text : "", /윈도우/);
+  assert.ok(seedByName("Stirling-Tools/Stirling-PDF")!.run[0].startsWith("docker run "));
+  assert.match(seedByName("ranaroussi/yfinance")!.install.join(" "), /matplotlib openpyxl/);
+  const prep = buildGuide(seedToCard(seedByName("py-pdf/pypdf")!), { ...base, query: "PDF 합치기" }, "grok")[0].prompt;
+  assert.match(prep, /가상환경 켜기: 윈도우/);
+});
+
+test("a phone choice stays a phone choice in the prompt", () => {
+  const card = seedToCard(seedByName("py-pdf/pypdf")!);
+  for (const step of buildGuide(card, { ...base, query: "PDF 합치기", where: "mobile" }, "chatgpt")) {
+    assert.match(step.prompt, /어디서: 모바일/);
+    assert.match(step.prompt, /설치와 실행은 PC에서/);
+  }
+  assert.match(envNoteKo(card, "mobile"), /폰에 설치할 수 없어요/);
+  assert.doesNotMatch(envNoteKo(seedToCard(seedByName("localsend/localsend")!), "mobile"), /설치할 수 없어요/);
+});
+
+test("rule files go to the chat for chat tools and to the folder for editors", () => {
+  for (const tool of ["chatgpt", "claude", "grok"] as const) {
+    assert.doesNotMatch(starterHint(tool, "AI-INSTRUCTIONS.md", "copy") + starterHint(tool, "AI-INSTRUCTIONS.md", "download"), /폴더/);
+  }
+  for (const tool of ["cursor", "claude-code"] as const) assert.match(starterHint(tool, "CLAUDE.md", "copy"), /폴더/);
+});
+
+test("cards say whether code is needed, and stay silent outside the catalog", () => {
+  assert.equal(usageOf({ id: "py-pdf/pypdf" }), "code");
+  assert.equal(usageOf({ id: "pdfarranger/pdfarranger" }), "app");
+  assert.equal(usageOf({ id: "Stirling-Tools/Stirling-PDF" }), "setup");
+  assert.equal(usageOf({ id: "yt-dlp/yt-dlp" }), "command");
+  assert.equal(usageOf({ id: "someone/unknown" }), null);
+});
+
+test("merge searches show every PDF merge tool, and only for PDF", () => {
+  const find = (query: string) =>
+    searchStore({ query, category: "all", difficulty: "all", sort: "popular" }).map((card) => card.id);
+  for (const query of ["합치기", "PDF 합치기", "PDF 여러 개를 합치고 싶어"]) {
+    const ids = find(query);
+    for (const id of ["py-pdf/pypdf", "pdfarranger/pdfarranger", "Stirling-Tools/Stirling-PDF"]) assert.ok(ids.includes(id), `${query}: ${id}`);
+    assert.ok(ids.length < 10, `${query} stays focused (${ids.length})`);
+  }
+  assert.equal(classifyQuery("엑셀 파일 합치기").tags.includes("merge"), false);
+  assert.equal(classifyQuery("영상 합치기").tags.includes("merge"), false);
+});
+
+test("new-project plans match the environment and keep records", () => {
+  const goal = "우리 반 출석 체크 앱";
+  for (const env of SCRATCH_ENVS) {
+    const plan = buildScratchPlan(goal, env, "free-deploy");
+    const mvp = plan.mvp.join("\n");
+    assert.match(mvp, /출석·지각·결석/, env);
+    assert.match(mvp, /저장: /, env);
+    assert.doesNotMatch(mvp, /짧은 파이썬 스크립트/, env);
+    assert.match(buildScratchPrompt(plan, "claude"), /저장: /);
+  }
+  assert.match(buildScratchPlan(goal, "web", "free-deploy").mvp.join(" "), /무료 호스팅은 다시 시작하면/);
+  const other = buildScratchPlan("동아리 소개 페이지", "mobile", "free-local");
+  assert.doesNotMatch(buildScratchStarter(other, "generic"), /파이썬 스크립트/);
+  assert.match(buildScratchPrompt(other, "claude"), /세 개까지 먼저 제안/);
 });

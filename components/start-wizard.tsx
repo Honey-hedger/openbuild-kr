@@ -7,13 +7,15 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { useGoal } from "@/components/goal-links";
 import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { StepList } from "@/components/step-list";
 import { downloadText } from "@/lib/clipboard";
 import { repoGoalHref } from "@/lib/flow";
-import { buildGuide, filesToCreate, type GuideStepId } from "@/lib/guide";
+import { buildGuide, envNoteKo, filesToCreate, type GuideStepId } from "@/lib/guide";
+import { installSteps } from "@/lib/install-steps";
 import { llmRequestHeaders } from "@/lib/llm-headers";
 import { cardFromDetail } from "@/lib/repo-route";
-import { SCRATCH_ENV_OPTIONS, envToWhere, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
-import { buildStarterKit, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
+import { SCRATCH_ENV_OPTIONS, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
+import { buildStarterKit, isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
 import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
 import { parseStartProgress } from "@/lib/wizard-progress";
 import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
@@ -137,7 +139,7 @@ function StartBody({
   const project = useMemo(() => (detail ? cardFromDetail(detail, catalog) : catalog), [catalog, detail]);
   const goal = goalDraft.trim() || project?.headlineKo || fullName;
 
-  const context: GuideContext = { query: goal, where: envToWhere(env), experience: "none", ops: "free-local" };
+  const context: GuideContext = { query: goal, where: env, experience: "none", ops: "free-local" };
   const guide = project && tool ? buildGuide(project, context, tool, { ownGoal: goalDraft.trim().length > 0 }) : [];
   const stageMeta = STAGES.find((item) => item.id === stage) ?? STAGES[0];
   const stagePrompt = guide.find((item) => item.id === stage)?.prompt ?? "";
@@ -191,7 +193,7 @@ function StartBody({
         {step === 2 ? (
           <div>
             <h2 className="text-lg font-semibold">설치 · 환경 준비</h2>
-            <h3 className="mt-4 text-sm font-medium">어디서 실행하나요?</h3>
+            <h3 className="mt-4 text-sm font-medium">어디서 쓰고 싶나요?</h3>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="실행 환경">
               {SCRATCH_ENV_OPTIONS.map((item) => (
                 <button
@@ -206,6 +208,11 @@ function StartBody({
                 </button>
               ))}
             </div>
+            {project && env !== "pc" ? (
+              <p data-testid="env-note" className="mt-3 text-sm leading-6 text-muted">
+                {envNoteKo(project, env)}
+              </p>
+            ) : null}
             {loadError && !catalog ? (
               <div className="mt-4">
                 <p className="text-sm text-[#ff6161]" role="alert">
@@ -231,17 +238,9 @@ function StartBody({
                   ))}
                 </ul>
                 <h3 className="mt-5 text-sm font-medium">설치 명령</h3>
-                <ul className="mt-2 space-y-2">
-                  {project.install.map((command) => (
-                    <li
-                      key={command}
-                      className="flex flex-col gap-2 rounded-lg border border-line bg-elevated p-3 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <code className="min-w-0 overflow-x-auto text-xs leading-5 text-body">{command}</code>
-                      <CopyButton text={command} />
-                    </li>
-                  ))}
-                </ul>
+                <StepList steps={installSteps(project.install, project)} />
+                <h3 className="mt-5 text-sm font-medium">처음 실행</h3>
+                <StepList steps={installSteps(project.run, project)} />
                 {newFiles.length > 0 ? (
                   <p data-testid="new-file-note" className="mt-4 text-sm leading-6 text-body">
                     실행할 <code>{newFiles.join(", ")}</code> 파일은 아직 없는 게 정상이에요. 마지막 단계의 ‘2. 첫 실행’
@@ -262,6 +261,7 @@ function StartBody({
             <p className="mt-2 text-sm leading-6 text-muted">
               {tool ? `${AI_TOOL_LABEL[tool]}에 맞춰 ${starterMeta.filename}을 골라 두었어요. ` : ""}다른 형식으로 바꿀 수
               있습니다.
+              {isChatTool(tool) ? " 이 도구는 채팅에 먼저 붙여 넣으면 됩니다." : ""}
             </p>
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="규칙 파일 형식">
               {STARTER_KINDS.map((item) => (
@@ -288,9 +288,7 @@ function StartBody({
                 text={starterText}
                 label={`${starterMeta.filename} 복사`}
                 onCopied={() =>
-                  setHint(
-                    `복사했어요. 이제 프로젝트 폴더에 ${starterMeta.filename} 파일로 붙여넣으세요.`,
-                  )
+                  setHint(starterHint(tool, starterMeta.filename, "copy"))
                 }
               />
               <button
@@ -298,7 +296,7 @@ function StartBody({
                 className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
                 onClick={() => {
                   downloadText(starterMeta.filename, starterText);
-                  setHint(`내려받았어요. ${starterMeta.filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`);
+                  setHint(starterHint(tool, starterMeta.filename, "download"));
                 }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
