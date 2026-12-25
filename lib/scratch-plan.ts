@@ -264,7 +264,7 @@ export function buildScratchPrompt(plan: ScratchPlan, tool: AiTool): string {
   const template = aiToolTemplate(tool);
   const env = SCRATCH_ENV_OPTIONS.find((item) => item.id === plan.env)?.label ?? plan.env;
   return [
-    template.stepPromptPrefixKo.step2,
+    template.stepPromptPrefixKo.scratch,
     `붙여 넣을 도구: ${AI_TOOL_LABEL[tool]}. ${TOOL_STYLE[tool]}`,
     "나는 코딩이 익숙하지 않다. 용어는 괄호로 짧게 풀어라.",
     "",

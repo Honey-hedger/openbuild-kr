@@ -67,6 +67,8 @@ const DETECTORS: Detector[] = [
   },
 ];
 
+const MERGE = /합치|합쳐|합칠|병합/;
+
 const TOKEN_RULES: Array<[RegExp, string[]]> = [
   [/pdf/i, ["pdf"]],
   [/엑셀|xlsx/i, ["excel"]],
@@ -88,6 +90,7 @@ const TOKEN_RULES: Array<[RegExp, string[]]> = [
   [/브라우저|자동화/i, ["automation"]],
   [/에이전트|챗봇|ollama|\brag\b/i, ["llm"]],
   [/문서/i, ["document"]],
+  [MERGE, ["merge"]],
 ];
 
 function unique(values: string[]): string[] {
@@ -102,9 +105,14 @@ function unique(values: string[]): string[] {
   return result;
 }
 
-export function classifyQuery(query: string): Classified {
+export function classifyQuery(rawQuery: string): Classified {
+  // The patterns are lowercase, so "PDF" and "pdf" must read the same.
+  const query = rawQuery.toLowerCase();
   const hits = DETECTORS.filter((detector) => detector.test.test(query));
-  const tags = hits.flatMap((detector) => detector.tags ?? []);
+  // "PDF 합치기" is not a table job, so the PDF defaults "table" and "excel" must not lift table extractors.
+  const mergeOnly = MERGE.test(query) && !/표|엑셀|xlsx/.test(query);
+  const wanted = (word: string) => !(mergeOnly && (word === "table" || word === "excel"));
+  const tags = hits.flatMap((detector) => detector.tags ?? []).filter(wanted);
 
   if (/주식|증권|코스피|나스닥|시세/.test(query) && !/코인|비트코인|암호화/.test(query)) {
     tags.push("stocks");
@@ -117,10 +125,11 @@ export function classifyQuery(query: string): Classified {
   if (/엑셀|xlsx/.test(query)) tags.push("excel");
   if (/pdf/i.test(query)) tags.push("pdf");
   if (/표/.test(query)) tags.push("table");
+  if (MERGE.test(query)) tags.push("merge");
   if (/쇼핑|단위|최저가|가격/.test(query)) tags.push("price");
 
   const detected = unique([
-    ...hits.flatMap((detector) => detector.keywords),
+    ...hits.flatMap((detector) => detector.keywords).filter(wanted),
     ...TOKEN_RULES.flatMap(([pattern, words]) => (pattern.test(query) ? words : [])),
   ]);
   const dictionary = matchKeywordDictionary(query);

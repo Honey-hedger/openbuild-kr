@@ -4,13 +4,14 @@ import test from "node:test";
 import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
 import { ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
-import { filterGallery, GALLERY_CARDS, searchStore } from "./gallery";
+import { filterGallery, GALLERY_CARDS, searchStore, seedToCard } from "./gallery";
 import { parseRepoRoute, repoHref } from "./repo-route";
 import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
 import { parseReadme } from "./readme-parse";
-import { SEED_REPOS } from "./seed-catalog";
+import { SEED_REPOS, seedByName } from "./seed-catalog";
+import { stepPromptsFor, withStepPrompts } from "./step-prompts";
 import { buildStarterKit } from "./starter-kit";
-import { buildErrorPrompt, buildGuide } from "./guide";
+import { buildErrorPrompt, buildGuide, filesToCreate } from "./guide";
 import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
 import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
@@ -600,7 +601,7 @@ test("saved bookmarks and wizard progress are validated on read", () => {
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, null)?.step, 3, "no tool, back to step 3");
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, "grok")?.step, 5);
   const start = parseStartProgress({ step: 3, tool: "claude", env: "mobile", starter: "claude", goal: " a\u0000b " }, null);
-  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b" });
+  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b", stage: "prep" });
   assert.equal(parseStartProgress({ step: 3 }, null)?.step, 1);
 });
 
@@ -672,4 +673,83 @@ test("sitemap, robots and page metadata point at the public site", () => {
     index: false,
     follow: true,
   });
+});
+
+const OFFLINE = {
+  search: async () => ({ ok: false as const, reason: "error" as const }),
+  hydrate: async () => new Map<string, { stars: number; pushedAt: string }>(),
+};
+
+test("uppercase words are classified like lowercase ones, and merging a PDF finds merge tools", async () => {
+  for (const [upper, lower] of [
+    ["PDF 여러 개를 합치고 싶어", "pdf 여러 개를 합치고 싶어"],
+    ["YouTube 영상 요약", "youtube 영상 요약"],
+    ["Telegram 봇", "telegram 봇"],
+    ["XLSX 정리", "xlsx 정리"],
+  ]) {
+    assert.deepEqual(classifyQuery(upper), classifyQuery(lower), upper);
+    assert.equal(classifyQuery(upper).matched, true, upper);
+  }
+  const result = await recommend(
+    { query: "PDF 여러 개를 합치고 싶어", where: "recommend", experience: "none", ops: "free-local" },
+    new Headers(),
+    OFFLINE,
+  );
+  const top = result.repos.slice(0, 3).map((repo) => repo.id);
+  assert.ok(top.includes("py-pdf/pypdf") && top.includes("pdfarranger/pdfarranger"), top.join(", "));
+  // Asking for a table still finds table tools first.
+  assert.ok(classifyQuery("PDF에서 표를 뽑아 합치기").tags.includes("table"));
+});
+
+test("the first-run prompt creates a script the repo does not ship", () => {
+  const card = (name: string) => withStepPrompts(seedToCard(seedByName(name)!));
+  const context = { ...base, query: "PDF 여러 개를 합치고 싶어" };
+  assert.deepEqual(filesToCreate(card("py-pdf/pypdf")), ["merge.py"]);
+  assert.deepEqual(filesToCreate(card("ranaroussi/yfinance")), ["prices.py"]);
+  assert.deepEqual(filesToCreate(card("Comfy-Org/ComfyUI")), [], "an app ships its own main.py");
+  for (const tool of AI_TOOLS) {
+    const run = buildGuide(card("py-pdf/pypdf"), context, tool)[1].prompt;
+    assert.match(run, /merge\.py 파일은 저장소에 들어 있지 않고 아직 없다/);
+    assert.ok(run.includes(stepPromptsFor("py-pdf/pypdf")!.run), "the repo's own run prompt is used");
+  }
+});
+
+test("the visitor's goal replaces the repo's sample request", () => {
+  const card = withStepPrompts(seedToCard(seedByName("ranaroussi/yfinance")!));
+  const sample = card.stepPrompts!.customize;
+  const goal = "주식 차트를 그리고 싶어";
+  const own = buildGuide(card, { ...base, query: goal }, "chatgpt")[2].prompt;
+  assert.ok(own.includes(goal));
+  assert.equal(own.includes(sample), false, "no competing request");
+  const noGoal = buildGuide(card, { ...base, query: card.headlineKo! }, "chatgpt", { ownGoal: false })[2].prompt;
+  assert.ok(noGoal.includes(sample));
+});
+
+test("no prompt claims work the visitor has not done yet", () => {
+  const card = withStepPrompts(seedToCard(seedByName("py-pdf/pypdf")!));
+  const plan = buildScratchPlan("출석 체크 앱", "mobile", "free-local");
+  for (const tool of AI_TOOLS) {
+    const [prep] = buildGuide(card, { ...base, query: "PDF 합치기" }, tool);
+    assert.doesNotMatch(prep.prompt, /실행에 성공했어|실행됐어|방금 GitHub에서 받은|붙여넣는 README/, tool);
+    const scratch = buildScratchPrompt(plan, tool);
+    assert.doesNotMatch(scratch, /GitHub 프로젝트를 내려받아|로컬에서 실행해 줘|설치는 끝났|README 내용을/, tool);
+    assert.match(scratch.split("\n")[0], /새 프로젝트를 처음부터/, tool);
+  }
+  // The wizard opens on the install prompt, and a saved stage is validated.
+  assert.equal(parseStartProgress({ step: 4, tool: "claude" }, null)?.stage, "prep");
+  assert.equal(parseStartProgress({ step: 4, tool: "claude", stage: "run" }, null)?.stage, "run");
+  assert.equal(parseStartProgress({ step: 4, tool: "claude", stage: "x" }, null)?.stage, "prep");
+});
+
+test("permission errors are diagnosed by who raised them", () => {
+  const cases: Array<[string, string]> = [
+    ["PermissionError: [Errno 13] Permission denied: 'merged.pdf'", "script-permission-denied"],
+    ["ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: '/usr/lib'", "script-permission-denied"],
+    ["bash: ./run.sh: Permission denied", "script-permission-denied"],
+    ["npm ERR! code EACCES\nnpm ERR! Error: EACCES: permission denied, mkdir '/usr/lib/node_modules'", "npm-eacces"],
+    ["npm error code EACCES\nnpm error syscall mkdir\nnpm error Error: EACCES: permission denied", "npm-eacces"],
+    ["git@github.com: Permission denied (publickey).", "git-publickey"],
+    ["permission denied while trying to connect to the Docker daemon socket", "docker-permission-denied"],
+  ];
+  for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
 });
