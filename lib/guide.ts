@@ -28,7 +28,7 @@ const TOOL_LINE: Record<AiTool, string> = {
   grok: "붙여 넣을 도구: Grok. 복붙할 명령부터 적어라.",
 };
 
-const EXPERIENCE_LINE: Record<GuideContext["experience"], string> = {
+export const EXPERIENCE_LINE: Record<GuideContext["experience"], string> = {
   none: "나는 코딩을 전혀 모른다. 용어는 괄호로 짧게 풀어라.",
   basic: "나는 기초만 안다. 핵심 파일과 명령 위주로 줘라.",
   dev: "나는 개발자다. 설명은 짧게, 파일 경로와 변경 위주로 줘라.",
@@ -55,6 +55,10 @@ function constraints(ctx: GuideContext): string {
   return `${where} ${ops}`;
 }
 
+function listLine(label: string, items: readonly string[]): string[] {
+  return items.length > 0 ? [`${label}: ${items.join(", ")}`] : [];
+}
+
 function header(tool: AiTool, project: ProjectCard, ctx: GuideContext): string {
   return [
     TOOL_LINE[tool],
@@ -69,9 +73,9 @@ function header(tool: AiTool, project: ProjectCard, ctx: GuideContext): string {
     `선택한 길: ${project.title}`,
     project.url ? `주소: ${project.url}` : "주소: 새 프로젝트",
     `형태: ${project.form}`,
-    `스택: ${project.stack.join(", ")}`,
-    `준비물: ${project.prerequisites.join(", ")}`,
-    `만들거나 볼 파일: ${project.files.join(", ")}`,
+    ...listLine("스택", project.stack),
+    ...listLine("준비물", project.prerequisites),
+    ...listLine("만들거나 볼 파일", project.files),
     `참고: ${project.note}`,
   ].join("\n");
 }
@@ -99,7 +103,7 @@ function repoHint(project: ProjectCard, id: GuideStepId): string | null {
   return project.stepPrompts.customize;
 }
 
-/** Step 2 note when the visitor wants a browser or a phone. The catalog commands are for a PC. */
+/** Note for the install step when the visitor wants a browser or a phone. The catalog commands are for a PC. */
 export function envNoteKo(project: ProjectCard, env: "web" | "mobile"): string {
   // Apps may have a phone version (LocalSend, Tailscale), so only code libraries are ruled out here.
   const code = project.form === "library" || project.form === "framework" || project.form === "bot";
@@ -142,7 +146,7 @@ export function buildGuide(
   return [
     {
       id: "prep",
-      title: "Step 1. 준비물 설치",
+      title: "1. 설치",
       body: stepBody(
         "이 단계에서 확인할 것",
         project.prerequisites.map((item) => `- ${item}`),
@@ -153,7 +157,7 @@ export function buildGuide(
         template.stepPromptPrefixKo.step1,
         head,
         "",
-        "지금 할 일: Step 1. 준비물 설치.",
+        "지금 할 일: 1. 설치.",
         prepHint,
         prepAsk ? `이 저장소에 맞춘 요청: ${prepAsk}` : "",
         "1. 준비물이 있는지 확인하는 명령을 윈도우와 맥으로 나눠 줘라.",
@@ -167,7 +171,7 @@ export function buildGuide(
     },
     {
       id: "run",
-      title: "Step 2. 뼈대 실행",
+      title: "2. 첫 실행",
       body: stepBody(
         fresh ? "새 파일을 만든 뒤 한 번 실행합니다." : "빠르게 한 번 실행해 봅니다.",
         project.files.map((file) => `- ${file}`),
@@ -178,7 +182,7 @@ export function buildGuide(
         template.stepPromptPrefixKo.step2,
         head,
         "",
-        "지금 할 일: Step 2. 뼈대 실행.",
+        "지금 할 일: 2. 첫 실행.",
         fresh
           ? "아래 파일만 새로 만들어라. 다른 프레임워크로 바꾸지 마라. 패키지의 현재 README 예시를 기준으로 하고, 없는 API를 만들지 마라."
           : "업스트림 프로젝트를 다시 구현하지 마라. 공식 빠른 시작으로 한 번 실행해라.",
@@ -201,7 +205,7 @@ export function buildGuide(
     },
     {
       id: "tune",
-      title: "Step 3. 내 입맛대로 개조",
+      title: "3. 내 목적에 맞게",
       body: [
         "돌아가는 뼈대에 처음 목표만 반영합니다.",
         `목표: ${ctx.query}`,
@@ -211,7 +215,7 @@ export function buildGuide(
         template.stepPromptPrefixKo.step3,
         head,
         "",
-        "지금 할 일: Step 3. 내 입맛대로 개조.",
+        "지금 할 일: 3. 내 목적에 맞게.",
         "최소 변경으로 원래 목표를 반영해라. 새 유료 서비스를 추가하지 마라.",
         tuneAsk ? `이 저장소에 맞춘 요청: ${tuneAsk}` : "",
         "1. 바꿀 파일 경로",

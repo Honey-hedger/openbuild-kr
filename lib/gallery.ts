@@ -136,17 +136,12 @@ export function searchStore(args: {
           if (classified.tags.some((tag) => tags.includes(tag))) return true;
           return classified.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()));
         });
-  const sorted = sortCards(matched, args.sort);
-  return sorted.sort((a, b) => storeNameRank(a, needle) - storeNameRank(b, needle));
-}
-
-function storeNameRank(card: ProjectCard, needle: string): number {
-  const id = card.id.toLowerCase();
-  const name = id.split("/")[1] ?? id;
-  if (name === needle || id === needle) return 0;
-  if (name.startsWith(needle) || id.startsWith(needle)) return 1;
-  if (name.includes(needle) || id.includes(needle)) return 2;
-  return 3;
+  // The chosen sort decides the order. Only a repo whose exact name was typed is lifted to the top.
+  const isExact = (card: ProjectCard) => {
+    const id = card.id.toLowerCase();
+    return id === needle || id.split("/")[1] === needle;
+  };
+  return sortCards(matched, args.sort).sort((a, b) => Number(isExact(b)) - Number(isExact(a)));
 }
 
 export function filterGallery(args: {

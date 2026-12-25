@@ -739,7 +739,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Docker", "Stirling-PDF"],
     install: ["Docker Desktop을 설치하고 켜 두기", "docker --version", "docker pull docker.stirlingpdf.com/stirlingtools/stirling-pdf"],
     run: ["docker run -p 8080:8080 docker.stirlingpdf.com/stirlingtools/stirling-pdf", "브라우저에서 http://localhost:8080 열기"],
-    note: "GitHub API가 SPDX 라이선스를 주지 않았습니다. README의 고지부터 확인하세요.",
+    note: "라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다. README의 고지부터 확인하세요.",
     files: ["README.md"],
   }),
   seed({
@@ -813,7 +813,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Python 3.11+", "MinerU"],
     install: ["python --version", "python -m venv .venv"],
     run: ["README의 현재 빠른 시작 명령을 실행"],
-    note: "패키지 이름과 모델 다운로드는 README의 현재 절차를 따르세요. GitHub API가 SPDX 라이선스를 주지 않았습니다.",
+    note: "패키지 이름과 모델 다운로드는 README의 현재 절차를 따르세요. 라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다.",
     files: ["README.md"],
   }),
   seed({
@@ -837,7 +837,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Python 3.11+", "pykrx"],
     install: ["python -m venv .venv", "pip install pykrx matplotlib openpyxl"],
     run: ["python prices.py"],
-    note: "조회용입니다. 매수·매도 주문을 넣지 마세요. GitHub API가 SPDX 라이선스를 주지 않았습니다.",
+    note: "조회용입니다. 매수·매도 주문을 넣지 마세요. 라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다.",
     files: ["requirements.txt", "prices.py"],
   }),
   seed({
@@ -885,7 +885,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Python 3.11+", "vectorbt"],
     install: ["python -m venv .venv", "pip install vectorbt"],
     run: ["python backtest.py"],
-    note: "백테스트는 과거 계산입니다. 실주문은 하지 마세요. GitHub API가 SPDX 라이선스를 주지 않았습니다.",
+    note: "백테스트는 과거 계산입니다. 실주문은 하지 마세요. 라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다.",
     files: ["requirements.txt", "backtest.py"],
   }),
   seed({
@@ -910,7 +910,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Python 3.11+", "OpenBB"],
     install: ["python -m venv .venv"],
     run: ["README의 현재 설치 명령을 실행"],
-    note: "GitHub 주소가 OpenBB-finance/OpenBB 에서 openbq-org/OpenBB 로 옮겨져 있습니다. 일부 데이터는 제공처 키가 필요합니다. 주문 기능으로 쓰지 마세요. GitHub API가 SPDX 라이선스를 주지 않았습니다.",
+    note: "GitHub 주소가 OpenBB-finance/OpenBB 에서 openbq-org/OpenBB 로 옮겨져 있습니다. 일부 데이터는 제공처 키가 필요합니다. 주문 기능으로 쓰지 마세요. 라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다.",
     files: ["README.md"],
   }),
   seed({
@@ -1011,7 +1011,7 @@ const BASE_SEED_REPOS: SeedRepo[] = [
     stack: ["Docker", "Dify"],
     install: ["docker --version", "docker compose version"],
     run: ["README의 현재 Docker Compose 명령을 실행"],
-    note: "모델 키는 환경 변수로만 두세요. compose 파일은 README의 현재 예시를 복사하세요. GitHub API가 SPDX 라이선스를 주지 않았습니다.",
+    note: "모델 키는 환경 변수로만 두세요. compose 파일은 README의 현재 예시를 복사하세요. 라이선스(사용해도 되는 조건)가 자동으로 확인되지 않았습니다.",
     files: ["README.md"],
   }),
   seed({

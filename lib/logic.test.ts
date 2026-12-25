@@ -14,12 +14,13 @@ import { buildStarterKit, starterHint } from "./starter-kit";
 import { buildErrorPrompt, buildGuide, envNoteKo, filesToCreate } from "./guide";
 import { installSteps } from "./install-steps";
 import { usageOf } from "./usage";
+import { termsIn } from "./terms";
 import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
 import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
 import { recommend } from "./recommend";
 import { BodyTooLargeError, isJsonContentType, originAllowed, readBodyWithLimit } from "./request-guard";
-import { exploreHref, exploreReposHref, repoGoalHref, scratchHref, startGoalHref } from "./flow";
+import { errorHelpHref, exploreHref, exploreReposHref, repoGoalHref, scratchHref, startGoalHref } from "./flow";
 import {
   buildScratchPlan,
   buildScratchPrompt,
@@ -154,7 +155,7 @@ test("prompts stay tool-neutral and include the pasted error", () => {
     const guide = buildGuide(project, context, tool);
     assert.deepEqual(
       guide.map((step) => step.title),
-      ["Step 1. 준비물 설치", "Step 2. 뼈대 실행", "Step 3. 내 입맛대로 개조"],
+      ["1. 설치", "2. 첫 실행", "3. 내 목적에 맞게"],
     );
     const joined = guide.map((step) => step.prompt).join("\n");
     assert.equal(/추천 도구|Grok \(추천\)|기본으로 Grok/.test(joined), false);
@@ -598,12 +599,12 @@ test("saved bookmarks and wizard progress are validated on read", () => {
 
   assert.equal(parseScratchProgress(null, null), null);
   const bad = parseScratchProgress({ step: 99, env: "moon", cost: "free", tool: "skynet", starter: "x" }, null);
-  assert.deepEqual(bad, { step: 1, env: null, cost: null, tool: null, starter: null });
+  assert.deepEqual(bad, { step: 1, env: null, cost: null, tool: null, starter: null, experience: "none" });
   assert.equal(parseScratchProgress({ step: 4, env: "web", cost: null }, "cursor")?.step, 2, "no cost, back to step 2");
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, null)?.step, 3, "no tool, back to step 3");
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, "grok")?.step, 5);
   const start = parseStartProgress({ step: 3, tool: "claude", env: "mobile", starter: "claude", goal: " a\u0000b " }, null);
-  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b", stage: "prep" });
+  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b", stage: "prep", experience: "none" });
   assert.equal(parseStartProgress({ step: 3 }, null)?.step, 1);
 });
 
@@ -832,4 +833,43 @@ test("new-project plans match the environment and keep records", () => {
   const other = buildScratchPlan("동아리 소개 페이지", "mobile", "free-local");
   assert.doesNotMatch(buildScratchStarter(other, "generic"), /파이썬 스크립트/);
   assert.match(buildScratchPrompt(other, "claude"), /세 개까지 먼저 제안/);
+});
+
+test("prerequisites are explained and license jargon is gone", () => {
+  assert.deepEqual(termsIn(["Python 3.11+", "pip"]).map((term) => term.word), ["Python", "pip"]);
+  assert.deepEqual(termsIn(["GitHub 계정", "사진 폴더"]), []);
+  for (const repo of SEED_REPOS) assert.doesNotMatch(repo.note, /SPDX/, repo.fullName);
+});
+
+test("README excerpts drop badges and tables and end at a sentence", () => {
+  const excerpt = parseReadme(
+    ["# Tool", "[![CI](https://x/y.svg)](https://x)", "| a | b |", "| --- | --- |", "[link]: https://example.com", "Merge &amp; split. ", "word ".repeat(60) + "end. ", "tail ".repeat(400)].join("\n"),
+  ).excerpt;
+  assert.doesNotMatch(excerpt, /\||example\.com|&amp;|\]/);
+  assert.match(excerpt, /Merge & split\./);
+  assert.ok(excerpt.length <= 902 && excerpt.endsWith("…"));
+});
+
+test("a searched store list keeps the chosen sort", () => {
+  const stars = searchStore({ query: "pdf", category: "all", difficulty: "all", sort: "popular" }).map((card) => card.stars ?? 0);
+  assert.deepEqual(stars, [...stars].sort((a, b) => b - a));
+  assert.equal(searchStore({ query: "pypdf", category: "all", difficulty: "all", sort: "popular" })[0]?.id, "py-pdf/pypdf");
+});
+
+test("error 119 links carry only a safe repo name and the goal", () => {
+  assert.equal(errorHelpHref({ repo: "py-pdf/pypdf", goal: "PDF 합치기" }), "/error-119?repo=py-pdf%2Fpypdf&q=PDF+%ED%95%A9%EC%B9%98%EA%B8%B0");
+  assert.equal(errorHelpHref({ repo: "../x", goal: " " }), "/error-119");
+});
+
+test("prompts speak to the chosen experience and match the screen's step names", () => {
+  const card = seedToCard(seedByName("py-pdf/pypdf")!);
+  const plan = buildScratchPlan("동아리 소개 페이지", "web", "free-local");
+  for (const tool of AI_TOOLS) {
+    const text = buildGuide(card, { ...base, query: "PDF 합치기", experience: "dev" }, tool).map((step) => step.prompt).join("\n") + buildScratchPrompt(plan, tool, "dev");
+    assert.match(text, /나는 개발자다/, tool);
+    assert.doesNotMatch(text, /코딩을 전혀 모른다|초보자|코딩을 처음|코딩을 몰라도|Step \d/, tool);
+    assert.match(buildScratchPrompt(plan, tool), /코딩을 전혀 모른다/, tool);
+  }
+  assert.equal(parseStartProgress({ step: 1, experience: "dev" }, null)?.experience, "dev");
+  assert.equal(parseScratchProgress({ step: 1, experience: "boss" }, null)?.experience, "none");
 });

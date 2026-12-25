@@ -3,7 +3,8 @@ import { classifyQuery } from "./classify";
 import { installLines } from "./install-steps";
 import { buildScratch } from "./scratch";
 import type { StarterKind } from "./starter-kit";
-import { AI_TOOL_LABEL, type AiTool, type Ops, type ProjectCard, type Where } from "./types";
+import { EXPERIENCE_LINE } from "./guide";
+import { AI_TOOL_LABEL, type AiTool, type ExperienceChoice, type Ops, type ProjectCard, type Where } from "./types";
 
 /** Where the new project runs. Mobile means a phone-first web app (PWA), not a native store app. */
 export const SCRATCH_ENVS = ["web", "pc", "mobile"] as const;
@@ -292,13 +293,13 @@ const TOOL_STYLE: Record<AiTool, string> = {
   grok: "복붙할 명령부터 적어라.",
 };
 
-export function buildScratchPrompt(plan: ScratchPlan, tool: AiTool): string {
+export function buildScratchPrompt(plan: ScratchPlan, tool: AiTool, experience: ExperienceChoice = "none"): string {
   const template = aiToolTemplate(tool);
   const env = SCRATCH_ENV_OPTIONS.find((item) => item.id === plan.env)?.label ?? plan.env;
   return [
     template.stepPromptPrefixKo.scratch,
     `붙여 넣을 도구: ${AI_TOOL_LABEL[tool]}. ${TOOL_STYLE[tool]}`,
-    "나는 코딩이 익숙하지 않다. 용어는 괄호로 짧게 풀어라.",
+    EXPERIENCE_LINE[experience],
     "",
     `만들 것: ${plan.query}`,
     `실행 환경: ${env}`,

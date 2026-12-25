@@ -6,7 +6,9 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { useGoal } from "@/components/goal-links";
-import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { useWizardSteps } from "@/components/use-wizard-steps";
+import { ChoiceButton, CopiedHint, Error119Cta, ExperiencePicker, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { TermNotes } from "@/components/term-notes";
 import { StepList } from "@/components/step-list";
 import { downloadText } from "@/lib/clipboard";
 import { repoGoalHref } from "@/lib/flow";
@@ -16,9 +18,9 @@ import { llmRequestHeaders } from "@/lib/llm-headers";
 import { cardFromDetail } from "@/lib/repo-route";
 import { SCRATCH_ENV_OPTIONS, starterKindForTool, type ScratchEnv } from "@/lib/scratch-plan";
 import { buildStarterKit, isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard, wizardStorageKey } from "@/lib/storage";
 import { parseStartProgress } from "@/lib/wizard-progress";
-import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
+import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type ExperienceChoice, type GuideContext, type ProjectCard, type RepoDetailResponse } from "@/lib/types";
 
 const STEPS = [
   { id: 1, label: "AI 도구 선택" },
@@ -83,6 +85,7 @@ function StartBody({
   const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
   const [env, setEnv] = useState<ScratchEnv>(() => restored?.env ?? "pc");
   const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
+  const [experience, setExperience] = useState<ExperienceChoice>(() => restored?.experience ?? "none");
   const [hint, setHint] = useState<string | null>(null);
   const [goalDraft, setGoalDraft] = useState(() => restored?.goal || goalFromUrl);
   const [stage, setStage] = useState<GuideStepId>(() => restored?.stage ?? "prep");
@@ -94,14 +97,25 @@ function StartBody({
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
 
   useEffect(() => {
-    writeWizard("start", scope, { step, tool: pickedTool, env, starter: starterOverride, goal: goalDraft, stage });
-  }, [scope, step, pickedTool, env, starterOverride, goalDraft, stage]);
+    writeWizard("start", scope, { step, tool: pickedTool, env, starter: starterOverride, experience, goal: goalDraft, stage });
+  }, [scope, step, pickedTool, env, starterOverride, experience, goalDraft, stage]);
+
+  const steps = useWizardSteps({
+    id: wizardStorageKey("start", scope),
+    step,
+    reachable: tool ? STEPS.length : 1,
+    onStep(next) {
+      setHint(null);
+      setStep(next);
+    },
+  });
 
   function restart() {
     clearWizard("start", scope);
     setResumed(false);
     setHint(null);
-    setStep(1);
+    steps.restart();
+    setExperience("none");
     setPickedTool(null);
     setEnv("pc");
     setStarterOverride(null);
@@ -139,7 +153,7 @@ function StartBody({
   const project = useMemo(() => (detail ? cardFromDetail(detail, catalog) : catalog), [catalog, detail]);
   const goal = goalDraft.trim() || project?.headlineKo || fullName;
 
-  const context: GuideContext = { query: goal, where: env, experience: "none", ops: "free-local" };
+  const context: GuideContext = { query: goal, where: env, experience, ops: "free-local" };
   const guide = project && tool ? buildGuide(project, context, tool, { ownGoal: goalDraft.trim().length > 0 }) : [];
   const stageMeta = STAGES.find((item) => item.id === stage) ?? STAGES[0];
   const stagePrompt = guide.find((item) => item.id === stage)?.prompt ?? "";
@@ -187,6 +201,7 @@ function StartBody({
                 />
               ))}
             </div>
+            <ExperiencePicker value={experience} onChange={setExperience} />
           </div>
         ) : null}
 
@@ -237,6 +252,7 @@ function StartBody({
                     </li>
                   ))}
                 </ul>
+                <TermNotes texts={project.prerequisites} />
                 <h3 className="mt-5 text-sm font-medium">설치 명령</h3>
                 <StepList steps={installSteps(project.install, project)} />
                 <h3 className="mt-5 text-sm font-medium">처음 실행</h3>
@@ -364,7 +380,7 @@ function StartBody({
               />
             </div>
             <CopiedHint text={hint} />
-            <Error119Cta />
+            <Error119Cta repo={fullName} goal={goalDraft} />
           </div>
         ) : null}
       </section>
@@ -374,14 +390,8 @@ function StartBody({
         last={STEPS.length}
         canNext={canNext}
         nextHint={step === 1 ? "AI 도구를 골라 주세요" : "설치 정보를 읽는 중입니다"}
-        onPrev={() => {
-          setHint(null);
-          setStep((value) => Math.max(1, value - 1));
-        }}
-        onNext={() => {
-          setHint(null);
-          setStep((value) => Math.min(STEPS.length, value + 1));
-        }}
+        onPrev={steps.prev}
+        onNext={() => steps.next(STEPS.length)}
       />
     </main>
   );

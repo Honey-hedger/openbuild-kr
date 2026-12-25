@@ -67,6 +67,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scrollbar-gutter: stable;
+  /* Height of the sticky top bar, so a new page does not open with its title hidden behind it. */
+  scroll-padding-top: calc(57px + env(safe-area-inset-top, 0px));
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -1,7 +1,7 @@
 import { cleanGoal, parseScratchCost, parseScratchEnv, type ScratchCost, type ScratchEnv } from "./scratch-plan";
 import type { GuideStepId } from "./guide";
 import { STARTER_KINDS, type StarterKind } from "./starter-kit";
-import { isAiTool, type AiTool } from "./types";
+import { isAiTool, parseExperienceChoice, type AiTool, type ExperienceChoice } from "./types";
 
 /** Saved wizard choices. Everything read back from storage is re-validated here. */
 export type ScratchProgress = {
@@ -10,6 +10,7 @@ export type ScratchProgress = {
   cost: ScratchCost | null;
   tool: AiTool | null;
   starter: StarterKind | null;
+  experience: ExperienceChoice;
 };
 
 export type StartProgress = {
@@ -17,6 +18,7 @@ export type StartProgress = {
   env: ScratchEnv | null;
   tool: AiTool | null;
   starter: StarterKind | null;
+  experience: ExperienceChoice;
   goal: string;
   stage: GuideStepId;
 };
@@ -45,7 +47,7 @@ export function parseScratchProgress(raw: Record<string, unknown> | null, fallba
   let step = parseStep(raw.step, SCRATCH_LAST_STEP);
   if (step > 2 && !cost) step = 2;
   if (step > 3 && !(tool ?? fallbackTool)) step = 3;
-  return { step, env, cost, tool, starter: parseStarter(raw.starter) };
+  return { step, env, cost, tool, starter: parseStarter(raw.starter), experience: parseExperienceChoice(raw.experience) };
 }
 
 export function parseStartProgress(raw: Record<string, unknown> | null, fallbackTool: AiTool | null): StartProgress | null {
@@ -58,6 +60,7 @@ export function parseStartProgress(raw: Record<string, unknown> | null, fallback
     env: parseScratchEnv(typeof raw.env === "string" ? raw.env : null),
     tool,
     starter: parseStarter(raw.starter),
+    experience: parseExperienceChoice(raw.experience),
     goal: typeof raw.goal === "string" ? cleanGoal(raw.goal) : "",
     stage: raw.stage === "run" || raw.stage === "tune" ? raw.stage : "prep",
   };

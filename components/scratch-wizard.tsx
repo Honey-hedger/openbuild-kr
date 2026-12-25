@@ -6,7 +6,8 @@ import { ArrowLeft, Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ChoiceButton, CopiedHint, Error119Cta, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
+import { useWizardSteps } from "@/components/use-wizard-steps";
+import { ChoiceButton, CopiedHint, Error119Cta, ExperiencePicker, ResumeNotice, WizardNav, WizardProgress } from "@/components/wizard";
 import { downloadText } from "@/lib/clipboard";
 import { exploreHref } from "@/lib/flow";
 import {
@@ -22,9 +23,9 @@ import {
   type ScratchEnv,
 } from "@/lib/scratch-plan";
 import { isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
-import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
+import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard, wizardStorageKey } from "@/lib/storage";
 import { parseScratchProgress } from "@/lib/wizard-progress";
-import { AI_TOOLS, AI_TOOL_LABEL, type AiTool } from "@/lib/types";
+import { AI_TOOLS, AI_TOOL_LABEL, type AiTool, type ExperienceChoice } from "@/lib/types";
 
 const STEPS = [
   { id: 1, label: "실행 환경" },
@@ -60,6 +61,7 @@ function ScratchBody({ goal }: { goal: string }) {
   const [cost, setCost] = useState<ScratchCost | null>(() => restored?.cost ?? null);
   const [pickedTool, setPickedTool] = useState<AiTool | null>(() => restored?.tool ?? null);
   const [starterOverride, setStarterOverride] = useState<StarterKind | null>(() => restored?.starter ?? null);
+  const [experience, setExperience] = useState<ExperienceChoice>(() => restored?.experience ?? "none");
   const [hint, setHint] = useState<string | null>(null);
   const tool = pickedTool ?? savedTool;
   const starter = starterOverride ?? (tool ? starterKindForTool(tool) : "generic");
@@ -67,18 +69,29 @@ function ScratchBody({ goal }: { goal: string }) {
 
   const plan = useMemo(() => buildScratchPlan(goal, env, cost ?? "free-local"), [goal, env, cost]);
   const starterText = useMemo(() => buildScratchStarter(plan, starter), [plan, starter]);
-  const prompt = useMemo(() => (tool ? buildScratchPrompt(plan, tool) : ""), [plan, tool]);
+  const prompt = useMemo(() => (tool ? buildScratchPrompt(plan, tool, experience) : ""), [plan, tool, experience]);
 
   useEffect(() => {
     if (goal.length < 2) return;
-    writeWizard("scratch", goal, { step, env, cost, tool: pickedTool, starter: starterOverride });
-  }, [goal, step, env, cost, pickedTool, starterOverride]);
+    writeWizard("scratch", goal, { step, env, cost, tool: pickedTool, starter: starterOverride, experience });
+  }, [goal, step, env, cost, pickedTool, starterOverride, experience]);
+
+  const steps = useWizardSteps({
+    id: wizardStorageKey("scratch", goal),
+    step,
+    reachable: cost === null ? 2 : tool ? STEPS.length : 3,
+    onStep(next) {
+      setHint(null);
+      setStep(next);
+    },
+  });
 
   function restart() {
     clearWizard("scratch", goal);
     setResumed(false);
     setHint(null);
-    setStep(1);
+    steps.restart();
+    setExperience("none");
     setEnv(inferScratchEnv(goal));
     setCost(null);
     setPickedTool(null);
@@ -187,6 +200,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 />
               ))}
             </div>
+            <ExperiencePicker value={experience} onChange={setExperience} />
           </div>
         ) : null}
 
@@ -264,7 +278,7 @@ function ScratchBody({ goal }: { goal: string }) {
               />
             </div>
             <CopiedHint text={hint} />
-            <Error119Cta />
+            <Error119Cta goal={goal} />
           </div>
         ) : null}
       </section>
@@ -274,14 +288,8 @@ function ScratchBody({ goal }: { goal: string }) {
         last={STEPS.length}
         canNext={canNext}
         nextHint={nextHint}
-        onPrev={() => {
-          setHint(null);
-          setStep((value) => Math.max(1, value - 1));
-        }}
-        onNext={() => {
-          setHint(null);
-          setStep((value) => Math.min(STEPS.length, value + 1));
-        }}
+        onPrev={steps.prev}
+        onNext={() => steps.next(STEPS.length)}
       />
     </main>
   );
