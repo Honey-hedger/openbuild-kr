@@ -3,7 +3,7 @@
 import { ChipCheck, choiceClass } from "./choice";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/copy-button";
-import { ERROR_CATEGORIES, ERROR_PATTERNS, matchErrorPattern, type ErrorCategory } from "@/lib/error-patterns";
+import { ERROR_CATEGORIES, matchErrorPattern, type ErrorCategory, type ErrorPattern } from "@/lib/error-patterns";
 import { buildErrorPrompt } from "@/lib/guide";
 import { getAiToolServerSnapshot, getAiToolSnapshot, subscribeAiTool, writeAiTool } from "@/lib/storage";
 import { AI_TOOLS, AI_TOOL_LABEL, type GuideContext, type ProjectCard } from "@/lib/types";
@@ -35,21 +35,26 @@ const CONTEXT: GuideContext = {
   ops: "free-local",
 };
 
-export function Error119Page() {
+/**
+ * `patterns` comes from the server (Supabase rows, or the static 40 when the database is off).
+ * The pasted log stays in this component: it is matched and turned into a prompt in the browser,
+ * and never sent to the server.
+ */
+export function Error119Page({ patterns: allPatterns }: { patterns: ErrorPattern[] }) {
   const tool = useSyncExternalStore(subscribeAiTool, getAiToolSnapshot, getAiToolServerSnapshot);
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState<ErrorCategory | "all">("all");
   const [errorText, setErrorText] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const match = matchErrorPattern(errorText);
+  const match = matchErrorPattern(errorText, allPatterns);
   const prompt =
     errorText.trim().length >= 8 || match
-      ? buildErrorPrompt({ tool, project: FALLBACK_PROJECT, context: CONTEXT, error: errorText.trim() })
+      ? buildErrorPrompt({ tool, project: FALLBACK_PROJECT, context: CONTEXT, error: errorText.trim(), patterns: allPatterns })
       : "";
 
   const patterns = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const inFamily = family === "all" ? ERROR_PATTERNS : ERROR_PATTERNS.filter((pattern) => pattern.category === family);
+    const inFamily = family === "all" ? allPatterns : allPatterns.filter((pattern) => pattern.category === family);
     if (!needle) return inFamily;
     return inFamily.filter((pattern) => {
       const haystack = [pattern.titleKo, pattern.plainCauseKo, ...pattern.matchKeywords, ...pattern.quickFixStepsKo]
@@ -57,13 +62,13 @@ export function Error119Page() {
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [query, family]);
+  }, [query, family, allPatterns]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-[28px] font-semibold tracking-tight">에러 119</h1>
       <p className="mt-2 max-w-3xl text-sm leading-7 text-body">
-        초보자가 자주 보는 오류 <span className="tabular-nums">{ERROR_PATTERNS.length}</span>가지를 찾고, 로그를 붙이면
+        초보자가 자주 보는 오류 <span className="tabular-nums">{allPatterns.length}</span>가지를 찾고, 로그를 붙이면
         원인과 바로 할 일을 보여 줍니다. 로그는 서버로 보내지 않습니다.
       </p>
 
@@ -141,8 +146,8 @@ export function Error119Page() {
             const selected = family === item.id;
             const count =
               item.id === "all"
-                ? ERROR_PATTERNS.length
-                : ERROR_PATTERNS.filter((pattern) => pattern.category === item.id).length;
+                ? allPatterns.length
+                : allPatterns.filter((pattern) => pattern.category === item.id).length;
             return (
               <button
                 key={item.id}

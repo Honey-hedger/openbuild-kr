@@ -27,10 +27,21 @@ export type ErrorPattern = {
 
 export const ERROR_PATTERNS = patterns as ErrorPattern[];
 
-export function matchErrorPattern(error: string): ErrorPattern | null {
+export function isErrorCategory(value: unknown): value is ErrorCategory {
+  return typeof value === "string" && ERROR_CATEGORIES.some((category) => category.id === value);
+}
+
+/**
+ * Finds the pattern whose longest keyword appears in the log. Runs in the browser on /error-119:
+ * the pasted log is never sent anywhere. `patterns` is the list the page shows (database or static).
+ */
+export function matchErrorPattern(
+  error: string,
+  patterns: readonly ErrorPattern[] = ERROR_PATTERNS,
+): ErrorPattern | null {
   const haystack = error.toLowerCase();
   let best: { pattern: ErrorPattern; length: number } | null = null;
-  for (const pattern of ERROR_PATTERNS) {
+  for (const pattern of patterns) {
     for (const keyword of pattern.matchKeywords) {
       const needle = keyword.trim().toLowerCase();
       if (needle.length < 2 || !haystack.includes(needle)) continue;

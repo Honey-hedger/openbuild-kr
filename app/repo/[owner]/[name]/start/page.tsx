@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { TrackGuideStart } from "@/components/repo-interest";
 import { StartWizard } from "@/components/start-wizard";
 import { pageMetadata } from "@/lib/page-meta";
-import { catalogCard, parseRepoRoute, repoHref } from "@/lib/repo-route";
+import { getCatalogCard } from "@/lib/catalog-cache";
+import { parseRepoRoute, repoHref } from "@/lib/repo-route";
 import { SEED_REPOS } from "@/lib/seed-catalog";
 
 type RepoParams = { owner: string; name: string };
@@ -33,11 +34,12 @@ export default async function RepoStartPage({ params }: { params: Promise<RepoPa
   const { owner, name } = await params;
   const fullName = parseRepoRoute(owner, name);
   if (!fullName) notFound();
+  const catalog = await getCatalogCard(fullName);
   return (
     <>
       <TrackGuideStart fullName={fullName} />
       <Suspense fallback={<main className="mx-auto min-h-[60svh] max-w-3xl px-4 py-8" aria-busy="true" />}>
-        <StartWizard fullName={fullName} catalog={catalogCard(fullName)} />
+        <StartWizard fullName={fullName} catalog={catalog} />
       </Suspense>
     </>
   );

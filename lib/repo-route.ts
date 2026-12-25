@@ -1,6 +1,4 @@
 import { isSafeRepoName, publicRepoUrl } from "./github-name";
-import { seedToCard } from "./gallery";
-import { seedByName } from "./seed-catalog";
 import type { ProjectCard, RepoDetailResponse } from "./types";
 
 function decodeSegment(value: string): string | null {
@@ -19,11 +17,6 @@ export function parseRepoRoute(owner: string, name: string): string | null {
   if (decodedOwner.includes("/") || decodedName.includes("/")) return null;
   const fullName = `${decodedOwner}/${decodedName}`;
   return isSafeRepoName(fullName) ? fullName : null;
-}
-
-export function catalogCard(fullName: string): ProjectCard | null {
-  const seed = seedByName(fullName);
-  return seed ? seedToCard(seed) : null;
 }
 
 export function splitRepoName(fullName: string): { owner: string; name: string } | null {

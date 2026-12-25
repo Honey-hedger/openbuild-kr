@@ -11,9 +11,10 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/repo/[owner]/[name]`에서 카탈로그 소개와 `POST /api/repo-detail` 실시간 README 분석을 봅니다. 추천이 돌려준 공개 `owner/name`도 같습니다.
 - `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치·환경 준비, 스타터 규칙 복사, 내 목적에 맞게 고치는 첫 프롬프트 복사를 한 단계씩 진행합니다.
 - `/scratch?q=…`에서 실행 환경, 비용과 배포, AI 도구, MVP 폴더 구조와 보안 원칙이 담긴 스타터 규칙, 첫 설계 프롬프트를 한 단계씩 고릅니다.
-- `/store`에서 215개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러봅니다.
+- `/store`에서 215개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러보고 저장함에 담습니다. Supabase가 연결돼 있으면 `curated_repos` 표를 서버에서 읽고(약 5분마다 갱신), 연결이 없거나 느리거나 비어 있으면 내장 215개 목록을 그대로 씁니다.
+- `/store` 아래 `찾는 저장소가 없나요?`에서 GitHub 주소와 추천 이유로 저장소를 제보합니다. 제보는 `pending`으로만 저장되고, 사람이 검토한 뒤에 올라갑니다. 자동으로 공개되지 않습니다.
 - 키가 없거나 GitHub가 한도에 걸리면, 문서·금융·영상·자동화·AI·노트·블로그·셀프호스팅에 걸친 215개 실제 저장소 목록으로 고릅니다.
-- `/error-119`에서 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 로그는 서버로 보내지 않습니다.
+- `/error-119`에서 오류 40가지를 찾아보고, 로그를 붙이면 알려진 오류는 원인과 바로 할 일을 보여 주고, 그 도구용 디버깅 프롬프트가 브라우저 안에서 만들어집니다. 패턴 목록은 Supabase `error_patterns`에서 읽고(없으면 내장 목록), 로그는 서버로 보내지 않습니다.
 - Cursor, Claude Code, ChatGPT, Claude, Grok은 같은 역할입니다. 스타터 규칙은 `CLAUDE.md`, `.cursorrules`, 범용 지시문입니다.
 
 ## What it does
@@ -23,9 +24,10 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/repo/[owner]/[name]` shows catalog notes plus a live README analysis from `POST /api/repo-detail`, including public repos returned by recommend.
 - `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare the environment and install commands, copy a starter rule file, then copy a first prompt that adapts the repo to your goal.
 - `/scratch?q=…` is a 5-step wizard: environment, cost and deployment, AI tool, a starter rule file with folder layout and security basics, then a first design prompt.
-- `/store` browses all 215 verified repositories by category, difficulty, sort, and search.
-- With no keys, or when GitHub rate-limits, a built-in catalog of 60 real repositories covers docs, finance, video, automation, agents, and notes.
-- `/error-119` matches a pasted log against known beginner errors, then builds a debugging prompt in the browser. The log is not uploaded.
+- `/store` browses all 215 verified repositories by category, difficulty, sort, search and a saved tab. With Supabase connected the list comes from `curated_repos` on the server (refreshed about every 5 minutes); without it, or when the database is slow, failing or empty, the built-in 215 are used.
+- `/store` also has a short suggestion form (GitHub URL + reason) that posts to `POST /api/submissions`. Suggestions are stored as `pending` and published only after a person reviews them.
+- With no keys, or when GitHub rate-limits, the built-in catalog of 215 real repositories covers docs, finance, video, automation, agents, notes, sites and self-hosting.
+- `/error-119` lists 40 beginner errors (from `error_patterns` when Supabase is connected, otherwise `data/error-patterns.json`), matches a pasted log in the browser, then builds a debugging prompt. The log is not uploaded.
 - Cursor, Claude Code, ChatGPT, Claude, and Grok stay equal. Starter rules are `CLAUDE.md`, `.cursorrules`, or a generic instruction file.
 
 ## 시작하기 / Quick start
@@ -70,11 +72,11 @@ Browser keys for OpenRouter, Groq, Gemini, and xAI are optional and equal. They 
 
 ## 공유와 검색 / Sharing and search
 
-`app/opengraph-image.tsx` and `app/twitter-image.tsx` render a 1200×630 card at build time with a Noto Sans KR glyph subset (`assets/fonts/`). `app/sitemap.ts` lists `/`, `/store`, `/error-119` and the 60 catalog repos; `app/robots.ts` keeps `/api/` and `/explore` out of the index. Each page sets Korean title, description, canonical and share tags through `lib/page-meta.ts`.
+`app/opengraph-image.tsx` and `app/twitter-image.tsx` render a 1200×630 card at build time with a Noto Sans KR glyph subset (`assets/fonts/`). `app/sitemap.ts` lists `/`, `/store`, `/error-119` and the 215 built-in catalog repos; `app/robots.ts` keeps `/api/` and `/explore` out of the index. Each page sets Korean title, description, canonical and share tags through `lib/page-meta.ts`.
 
 ## 데이터베이스 (선택) / Database (optional)
 
-Phase 2 adds an optional Supabase Postgres layer. Without `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` the app runs exactly as before (memory cache + static catalog).
+Phase 2 adds an optional Supabase Postgres layer. Without `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` the app runs exactly as before (memory cache + static catalog), and `npm run build` needs neither.
 
 | Table | What | Access |
 | --- | --- | --- |
@@ -90,7 +92,8 @@ No visitor keys, LLM output, headers, tokens, emails or IPs are stored. See [SEC
 
 1. Supabase SQL Editor에서 `supabase/migrations/0001_init.sql`, `0002_catalog_seed.sql`, `supabase/seed.sql`을 순서대로 붙여 넣고 실행합니다(Supabase CLI라면 `supabase db push` 뒤 seed). 모두 여러 번 실행해도 안전합니다.
 2. 배포 환경(예: Vercel)의 서버 환경 변수에 `SUPABASE_URL`과 `SUPABASE_SERVICE_ROLE_KEY`를 넣습니다. `NEXT_PUBLIC_` 이름으로 넣지 마세요.
-3. 다시 배포하면 저장소 상세 메타 줄에 익명 집계(`조회 · 저장 · 가이드`)가 0보다 클 때만 작게 나타납니다. 제보는 `POST /api/submissions`로 받고, 검토는 Supabase 표에서 `status`를 바꿉니다.
+3. 다시 배포하면 `/store`, `/error-119`, 저장소 상세·시작 가이드가 `curated_repos`, `error_patterns`를 읽습니다. 표를 고치면 다시 배포하지 않아도 약 5분 안에 화면에 반영됩니다. `curated_repos`에만 있는 저장소도 상세와 시작 가이드가 열립니다(전용 가이드가 없으면 README 기준 안내).
+4. 저장소 상세 메타 줄에는 익명 집계(`조회 · 저장 · 가이드`)가 0보다 클 때만 작게 나타납니다. 제보는 `/store`의 제보 폼(`POST /api/submissions`)으로 받고, 검토는 Supabase 표에서 `status`를 바꿉니다. 승인한 저장소는 `curated_repos`에 넣어야 스토어에 보입니다.
 
 카탈로그 스크립트 (`.env.local`에 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, 선택 `GITHUB_TOKEN`):
 
@@ -100,13 +103,13 @@ No visitor keys, LLM output, headers, tokens, emails or IPs are stored. See [SEC
 | `npm run db:seed` | Upserts the 215 repos and all error patterns. Idempotent; keeps newer stars/push dates already in the DB. `-- --dry-run` writes nothing. |
 | `npm run db:sync` | Refreshes `stars`, `language`, `license`, `pushed_at`, `default_branch` from GitHub (batched search, rate-limit aware). Warns on missing, private, archived or renamed repos. `-- --dry-run`, `-- --local` (no Supabase needed). |
 
-When Supabase is connected and `curated_repos` has rows, `lib/catalog-db.ts` serves the catalog from the database (cached 5 min); otherwise the static 100-repo catalog is used.
+When Supabase is connected and `curated_repos` / `error_patterns` have valid rows, `lib/catalog-db.ts` (`loadCatalog`, `loadErrorPatterns`) serves them to `/store`, `/error-119` and the repo pages through `lib/catalog-cache.ts` (`use cache`, revalidated about every 5 minutes). Each read has a 1.5 s limit and a failure skips the database for 30 s. Without a database, or when it is slow, failing or empty, the built-in 215 repos and 40 error patterns are used. Rows are re-validated (`SAFE_NAME`, enums, lengths) and GitHub URLs are rebuilt from the name.
 
 | Route | Purpose |
 | --- | --- |
 | `GET /api/stats?repo=owner/name`, `GET /api/stats?top=10` | Anonymous counts. `{ enabled: false }` without a database. |
 | `POST /api/stats` `{ fullName, event }` | `event` is `view`, `bookmark` or `guide`. `{ ok: true, persisted: false }` without a database. |
-| `POST /api/submissions` `{ repoUrl, reason }` | Public GitHub repo URL + 5–300 char reason. 503 without a database. |
+| `POST /api/submissions` `{ repoUrl, reason }` | Used by the `/store` suggestion form. Public GitHub repo URL + 5–300 char reason, saved as `pending`. 503 without a database. |
 
 ## 추천이 고르는 법 / How a pick is made
 

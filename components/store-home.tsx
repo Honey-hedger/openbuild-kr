@@ -6,19 +6,25 @@ import { Bookmark, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CategoryIconTile } from "@/components/category-icon";
 import { useBookmarks } from "@/components/bookmark-button";
+import { RepoSubmitForm } from "@/components/repo-submit-form";
 import { StoreCard } from "@/components/store-card";
-import { GALLERY_CARDS, searchStore } from "@/lib/gallery";
+import { searchStore } from "@/lib/gallery";
 import { repoHref } from "@/lib/repo-route";
 import {
   GALLERY_CATEGORIES,
   GALLERY_DIFFICULTIES,
   SORT_OPTIONS,
   type GalleryCategory,
+  type ProjectCard,
   type GalleryDifficulty,
   type SortOption,
 } from "@/lib/types";
 
-export function StoreHome() {
+/**
+ * `catalog` is the list the server read (Supabase rows, or the static 215 when the database is off).
+ * Search, filters, sort, the saved tab and the count all use this one list.
+ */
+export function StoreHome({ catalog }: { catalog: ProjectCard[] }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<GalleryCategory>("all");
@@ -28,8 +34,8 @@ export function StoreHome() {
   const bookmarks = useBookmarks();
 
   const searched = useMemo(
-    () => searchStore({ query, category, difficulty, sort }),
-    [query, category, difficulty, sort],
+    () => searchStore({ query, category, difficulty, sort, cards: catalog }),
+    [query, category, difficulty, sort, catalog],
   );
   const cards = useMemo(
     () => (view === "saved" ? searched.filter((card) => bookmarks.includes(card.id)) : searched),
@@ -37,8 +43,8 @@ export function StoreHome() {
   );
   // Repos saved from a live-search detail page are not in the catalog; list them as plain links.
   const savedOutside = useMemo(
-    () => (view === "saved" ? bookmarks.filter((name) => !GALLERY_CARDS.some((card) => card.id === name)) : []),
-    [view, bookmarks],
+    () => (view === "saved" ? bookmarks.filter((name) => !catalog.some((card) => card.id === name)) : []),
+    [view, bookmarks, catalog],
   );
 
   useEffect(() => {
@@ -180,7 +186,7 @@ export function StoreHome() {
             </div>
             <div className="flex items-center gap-3">
               <p className="text-sm text-muted">
-                <span className="tabular-nums">{GALLERY_CARDS.length}</span>개 중{" "}
+                <span className="tabular-nums">{catalog.length}</span>개 중{" "}
                 <span className="tabular-nums">{cards.length}</span>개
               </p>
               <label className="text-sm text-muted" htmlFor="store-sort">
@@ -248,6 +254,7 @@ export function StoreHome() {
               </ul>
             </div>
           ) : null}
+          <RepoSubmitForm />
         </section>
       </div>
     </main>

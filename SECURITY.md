@@ -49,7 +49,7 @@ openbuild-kr은 로그인과 데이터베이스 없이 동작합니다. 이 문�
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: no-referrer`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-- `lib/llm.ts`, `lib/github.ts`, `lib/github-client.ts`, `lib/cache.ts`, `lib/supabase.ts`, `lib/repo-stats.ts`, `lib/recommend.ts`, `lib/repo-detail.ts`, `lib/og-image.tsx`는 `server-only`입니다. 서버 키와 GitHub 토큰이 브라우저 번들로 가지 않게 합니다.
+- `lib/llm.ts`, `lib/github.ts`, `lib/github-client.ts`, `lib/cache.ts`, `lib/supabase.ts`, `lib/repo-stats.ts`, `lib/recommend.ts`, `lib/repo-detail.ts`, `lib/catalog-db.ts`, `lib/catalog-cache.ts`, `lib/step-prompts.ts`, `lib/og-image.tsx`는 `server-only`입니다. 서버 키와 GitHub 토큰이 브라우저 번들로 가지 않게 합니다.
 
 ## Phase 2 데이터베이스 (Supabase / Postgres)
 
@@ -65,13 +65,13 @@ openbuild-kr은 로그인과 데이터베이스 없이 동작합니다. 이 문�
   - `repo_submissions`: 방문자 저장소 제보(`pending` → 사람이 `approved`/`rejected`). 주소는 `https://github.com/` + 검증한 이름으로만 저장되고(체크 제약), 같은 저장소의 대기 중 제보는 하나만 받습니다.
 - 데이터베이스에 넣지 않는 것: 방문자 LLM 키, 방문자 키로 만든 LLM 결과, 요청 헤더, `GITHUB_TOKEN`, 이메일, IP, 사용자 식별자. 테스트가 마이그레이션의 열 이름과 실제 insert 본문을 검사합니다.
 - 클라이언트는 `lib/supabase.ts` 하나(`import "server-only"`, 세션 저장·토큰 갱신 끔)이고, `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`만 읽습니다. `NEXT_PUBLIC_SUPABASE_*`는 쓰지도 읽지도 않습니다. 오류 로그에는 오류 코드만 남깁니다.
-- 카탈로그(`lib/catalog-db.ts`, `server-only`)는 DB가 연결돼 있고 행이 있을 때만 `curated_repos`를 읽습니다. 읽기마다 1.5초 제한, 실패하면 30초 동안 DB를 건너뜁니다. 미연결·빈 표·오류면 정적 215개 카탈로그를 씁니다. 행은 다시 검증하고 GitHub 주소는 이름으로 새로 만듭니다.
+- 카탈로그(`lib/catalog-db.ts`, `server-only`)는 DB가 연결돼 있고 행이 있을 때만 `curated_repos`를 읽습니다. 읽기마다 1.5초 제한, 실패하면 30초 동안 DB를 건너뜁니다. 미연결·빈 표·오류면 정적 215개 카탈로그를 씁니다. 행은 다시 검증하고 GitHub 주소는 이름으로 새로 만듭니다. `error_patterns`도 같은 방식으로 읽고, 실패하면 정적 40개를 씁니다. 화면은 `lib/catalog-cache.ts`(`use cache`, 약 5분 갱신)를 거쳐 둘을 읽습니다. 방문자가 붙인 오류 로그는 이 과정에 들어가지 않습니다.
 - `npm run db:seed`, `npm run db:sync` 스크립트는 운영자 컴퓨터에서 서비스 키로 실행합니다. 키와 토큰은 환경 변수에서만 읽고 출력하지 않습니다. 동기화는 `api.github.com`에만 요청하고, 404·비공개·보관(archived)·이름 변경은 경고만 하고 행을 지우거나 키를 바꾸지 않습니다.
 - 캐시는 L1 메모리 + L2 `api_cache`입니다. L2 호출마다 1.5초 제한이 있고, 실패하면 30초 동안 L2를 건너뛰고 메모리만 씁니다. 요청은 깨지지 않습니다.
 - `/api/stats`
   - `GET ?repo=소유자/저장소` 또는 `?top=N`(최대 50): `SAFE_NAME` 검증, IP당 1분 60회. DB가 없으면 `{ enabled: false }`.
   - `POST { fullName, event }`: JSON·Origin·본문 1KB 검사, IP당 1분 30회(추천 API와 별도 한도). 같은 방문자·저장소·이벤트는 10분에 한 번만 셉니다(메모리에서만 판단, IP는 저장하지 않음). DB가 없으면 `{ ok: true, persisted: false }`.
-- `/api/submissions` `POST { repoUrl, reason }`: JSON·Origin·본문 2KB 검사, IP당 10분 3회·전체 10분 30회. 주소는 `https://github.com/소유자/저장소`만 받고(다른 호스트, 포트, 계정 정보, 쿼리, 하위 경로 거절), 이유는 5–300자에 제어·양방향 문자를 거절합니다. GitHub에서 비공개이거나 없는 저장소는 거절합니다. DB가 없으면 503 안내.
+- `/api/submissions` `POST { repoUrl, reason }`: JSON·Origin·본문 2KB 검사, IP당 10분 3회·전체 10분 30회. 주소는 `https://github.com/소유자/저장소`만 받고(다른 호스트, 포트, 계정 정보, 쿼리, 하위 경로 거절), 이유는 5–300자에 제어·양방향 문자를 거절합니다. GitHub에서 비공개이거나 없는 저장소는 거절합니다. DB가 없으면 503 안내. `/store`의 제보 화면이 이 경로를 쓰고 주소와 이유만 보냅니다. 제보는 자동으로 공개되지 않습니다.
 
 ### 앞으로도 지킬 것
 
