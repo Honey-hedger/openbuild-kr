@@ -12,6 +12,7 @@ import { filterGallery, searchStore } from "@/lib/gallery";
 import { llmRequestHeaders } from "@/lib/llm-headers";
 import { splitRepoName } from "@/lib/repo-route";
 import { cleanGoal, inferScratchEnv } from "@/lib/scratch-plan";
+import { USAGE_LABEL, usageOf } from "@/lib/usage";
 import { DIFFICULTY_LABEL, type ProjectCard, type RecommendResponse, type Where } from "@/lib/types";
 
 const DIFFICULTY_CLASS = {
@@ -277,6 +278,18 @@ function ExploreReposBody({ goal }: { goal: string }) {
               </div>
             </div>
           )}
+          {repos.length > 0 && result?.preferScratch ? (
+            <div className="mt-3">
+              <ChoiceCard
+                testId="scratch-alternative"
+                href={scratchHref(goal)}
+                icon={<Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />}
+                title="AI로 처음부터 새로 만들기"
+                criterion="위 도구가 맞지 않으면, 내 조건에 맞게 처음부터 설계합니다."
+                meta={null}
+              />
+            </div>
+          ) : null}
         </>
       )}
     </main>
@@ -286,6 +299,7 @@ function ExploreReposBody({ goal }: { goal: string }) {
 function RepoRow({ project, rank, goal }: { project: ProjectCard; rank: number; goal: string }) {
   const href = repoGoalHref(project.id, goal);
   const parts = splitRepoName(project.id);
+  const usage = usageOf(project);
   const reason = project.useCaseKo ?? project.summaryKo[1] ?? project.headlineKo ?? project.summaryKo[0];
   if (!href) return null;
   return (
@@ -307,6 +321,7 @@ function RepoRow({ project, rank, goal }: { project: ProjectCard; rank: number; 
         {project.summaryAi ? <p className="mt-1 text-xs text-muted">AI 생성 요약</p> : null}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span className={DIFFICULTY_CLASS[project.difficulty]}>{DIFFICULTY_LABEL[project.difficulty]}</span>
+          {usage ? <span>{USAGE_LABEL[usage]}</span> : null}
           {project.setupMinutes ? <span className="tabular-nums">설치 ~{project.setupMinutes}분</span> : null}
           {project.stars !== null ? <span className="tabular-nums">★ {formatStars(project.stars)}</span> : null}
         </div>

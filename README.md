@@ -9,7 +9,7 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/` 첫 화면에는 "어떤 걸 만드시겠습니까?"와 입력창 하나만 있습니다. 제출하면 `/explore?q=…`로 갑니다.
 - `/explore?q=…`에서 "이미 있는 오픈소스 써서 만들기"와 "AI로 처음부터 새로 만들기" 두 카드 중 하나를 고릅니다. 오픈소스를 고르면 `/explore/repos?q=…`에서 로컬 카탈로그 Top 3를 먼저 보여 주고 `POST /api/recommend` 결과로 바꿉니다. 이 API는 한국어 요청을 영어 검색어로 바꾸고 GitHub REST Search API를 조회합니다. 토큰은 선택 사항인 `GITHUB_TOKEN`입니다.
 - `/repo/[owner]/[name]`에서 카탈로그 소개와 `POST /api/repo-detail` 실시간 README 분석을 봅니다. 추천이 돌려준 공개 `owner/name`도 같습니다.
-- `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치·환경 준비, 스타터 규칙 복사, 내 목적에 맞게 고치는 첫 프롬프트 복사를 한 단계씩 진행합니다.
+- `/repo/[owner]/[name]/start`에서 AI 도구 선택, 설치·환경 준비, 스타터 규칙 복사, 설치 → 첫 실행 → 내 목적 순서의 프롬프트 복사를 한 단계씩 진행합니다.
 - `/scratch?q=…`에서 실행 환경, 비용과 배포, AI 도구, MVP 폴더 구조와 보안 원칙이 담긴 스타터 규칙, 첫 설계 프롬프트를 한 단계씩 고릅니다.
 - `/store`에서 215개 검증 저장소를 카테고리, 난이도, 정렬, 검색으로 둘러보고 저장함에 담습니다. Supabase가 연결돼 있으면 `curated_repos` 표를 서버에서 읽고(약 5분마다 갱신), 연결이 없거나 느리거나 비어 있으면 내장 215개 목록을 그대로 씁니다.
 - `/store` 아래 `찾는 저장소가 없나요?`에서 GitHub 주소와 추천 이유로 저장소를 제보합니다. 제보는 `pending`으로만 저장되고, 사람이 검토한 뒤에 올라갑니다. 자동으로 공개되지 않습니다.
@@ -22,7 +22,7 @@ A Korean-first, no-login store built as a four-step flow: one input on the home 
 - `/` holds one input ("어떤 걸 만드시겠습니까?") and nothing else. Submitting goes to `/explore?q=…`.
 - `/explore?q=…` offers exactly two equal choices: reuse open source, or build from scratch with AI. The first leads to `/explore/repos?q=…`, which shows the local catalog top three and then the `POST /api/recommend` result (Korean request → English keywords → GitHub REST Search API; `GITHUB_TOKEN` is optional).
 - `/repo/[owner]/[name]` shows catalog notes plus a live README analysis from `POST /api/repo-detail`, including public repos returned by recommend.
-- `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare the environment and install commands, copy a starter rule file, then copy a first prompt that adapts the repo to your goal.
+- `/repo/[owner]/[name]/start` is a 4-step wizard: choose an AI tool, prepare the environment and install commands, copy a starter rule file, then copy one prompt at a time: install, first run, adapt to your goal.
 - `/scratch?q=…` is a 5-step wizard: environment, cost and deployment, AI tool, a starter rule file with folder layout and security basics, then a first design prompt.
 - `/store` browses all 215 verified repositories by category, difficulty, sort, search and a saved tab. With Supabase connected the list comes from `curated_repos` on the server (refreshed about every 5 minutes); without it, or when the database is slow, failing or empty, the built-in 215 are used.
 - `/store` also has a short suggestion form (GitHub URL + reason) that posts to `POST /api/submissions`. Suggestions are stored as `pending` and published only after a person reviews them.

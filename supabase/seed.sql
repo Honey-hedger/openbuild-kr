@@ -31,7 +31,7 @@ insert into public.curated_repos (full_name, name, owner, category, categories, 
 ('open-webui/open-webui', 'open-webui', 'open-webui', 'agent', array['agent', 'productivity']::text[], 'Ollama나 호환 API 위에 얹는 웹 채팅 화면입니다.', 'Ollama나 호환 API 위에 얹는 웹 채팅 화면입니다. 브라우저에서 문서를 올리고 질문하는 형태로 쓰기 좋습니다. 도커가 편하고, 완전 로컬로 쓰려면 Ollama를 같이 띄웁니다.', array['브라우저에서 문서를 올리고 질문하는 형태로 쓰기 좋습니다.']::text[], array['local', 'llm', 'document']::text[], 'intermediate', 'docker', 40, '자체 라이선스', 'Svelte', 161456, '2026-12-18', 'main', 'https://github.com/open-webui/open-webui', false),
 ('crewAIInc/crewAI', 'crewAI', 'crewAIInc', 'agent', array['agent']::text[], '역할을 나눈 여러 에이전트가 일을 나눠 하게 하는 프레임워크입니다.', '역할을 나눈 여러 에이전트가 일을 나눠 하게 하는 프레임워크입니다. 조사, 요약, 작성처럼 단계를 역할로 쪼갤 때 맞습니다. 실제로 답하려면 모델 API 키가 필요합니다.', array['조사, 요약, 작성처럼 단계를 역할로 쪼갤 때 맞습니다.']::text[], array['agent', 'llm']::text[], 'intermediate', 'python', 25, 'MIT', 'Python', 62025, '2026-12-18', 'main', 'https://github.com/crewAIInc/crewAI', false),
 ('langchain-ai/langchain', 'langchain', 'langchain-ai', 'agent', array['agent']::text[], '모델, 도구, 검색을 이어 에이전트를 만드는 플랫폼입니다.', '모델, 도구, 검색을 이어 에이전트를 만드는 플랫폼입니다. 문서 검색이나 도구 호출을 직접 설계할 때 선택지가 넓습니다. 범위가 커서 작은 스크립트에는 과한 경우가 많습니다. 모델 API가 필요합니다.', array['문서 검색이나 도구 호출을 직접 설계할 때 선택지가 넓습니다.']::text[], array['agent', 'llm', 'document']::text[], 'advanced', 'python', 60, 'MIT', 'Python', 150954, '2026-12-18', 'master', 'https://github.com/langchain-ai/langchain', false),
-('Stirling-Tools/Stirling-PDF', 'Stirling-PDF', 'Stirling-Tools', 'pdf', array['pdf']::text[], 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요.', 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요. 파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요. Docker 한 줄이면 바로 띄워서 브라우저로 사용할 수 있어요.', array['파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요.']::text[], array['pdf']::text[], 'beginner', 'docker', 20, null, 'TypeScript', 99151, '2026-12-18', 'main', 'https://github.com/Stirling-Tools/Stirling-PDF', true),
+('Stirling-Tools/Stirling-PDF', 'Stirling-PDF', 'Stirling-Tools', 'pdf', array['pdf']::text[], 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요.', 'PDF 합치기·분할·압축·변환을 내 PC에서 무료로 처리하는 웹 도구예요. 파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요. Docker 한 줄이면 바로 띄워서 브라우저로 사용할 수 있어요.', array['파일을 외부 서버에 올리지 않아 과제나 민감한 문서도 안심하고 쓸 수 있어요.']::text[], array['pdf', 'merge', 'split']::text[], 'beginner', 'docker', 20, null, 'TypeScript', 99151, '2026-12-18', 'main', 'https://github.com/Stirling-Tools/Stirling-PDF', true),
 ('ocrmypdf/OCRmyPDF', 'OCRmyPDF', 'ocrmypdf', 'pdf', array['pdf']::text[], '스캔한 PDF에 글자 인식(OCR)을 입혀서 검색·복사가 되게 바꿔 주는 도구예요.', '스캔한 PDF에 글자 인식(OCR)을 입혀서 검색·복사가 되게 바꿔 주는 도구예요. 종이 강의자료나 스캔본 논문을 ''글자가 살아있는 PDF''로 만들 수 있어요. 한국어 인식 데이터를 추가하면 한글 문서도 처리할 수 있어요.', array['종이 강의자료나 스캔본 논문을 ''글자가 살아있는 PDF''로 만들 수 있어요.']::text[], array['pdf', 'ocr']::text[], 'intermediate', 'python', 25, 'MPL-2.0', 'Python', 35580, '2026-12-17', 'main', 'https://github.com/ocrmypdf/OCRmyPDF', false),
 ('microsoft/markitdown', 'markitdown', 'microsoft', 'pdf', array['pdf']::text[], 'PDF·워드·엑셀·PPT 파일을 깔끔한 마크다운 텍스트로 바꿔 주는 마이크로소프트의 도구예요.', 'PDF·워드·엑셀·PPT 파일을 깔끔한 마크다운 텍스트로 바꿔 주는 마이크로소프트의 도구예요. 변환된 텍스트를 ChatGPT·Claude에 붙여넣으면 문서 요약·질문이 훨씬 정확해져요. pip 설치 후 명령어 한 줄로 바로 쓸 수 있어요.', array['변환된 텍스트를 ChatGPT·Claude에 붙여넣으면 문서 요약·질문이 훨씬 정확해져요.']::text[], array['pdf', 'markdown', 'document']::text[], 'beginner', 'python', 10, 'MIT', 'Python', 202645, '2026-12-14', 'main', 'https://github.com/microsoft/markitdown', true),
 ('opendatalab/MinerU', 'MinerU', 'opendatalab', 'pdf', array['pdf']::text[], '복잡한 PDF(논문·교재)를 수식·표·그림까지 살려서 마크다운으로 변환하는 도구예요.', '복잡한 PDF(논문·교재)를 수식·표·그림까지 살려서 마크다운으로 변환하는 도구예요. 수식이 많은 이공계 자료를 AI에 넣거나 노트로 옮길 때 특히 유용해요. GPU가 있으면 더 빠르지만 CPU로도 실행할 수 있어요.', array['수식이 많은 이공계 자료를 AI에 넣거나 노트로 옮길 때 특히 유용해요.']::text[], array['pdf', 'markdown']::text[], 'intermediate', 'python', 40, null, 'Python', 85403, '2026-12-18', 'master', 'https://github.com/opendatalab/MinerU', false),
@@ -245,7 +245,15 @@ insert into public.error_patterns (id, category, title_ko, pattern, match_keywor
 python: command not found
 Python was not found
 python3: command not found
-명령을 찾을 수 없습니다', array['''python'' is not recognized', 'python: command not found', 'Python was not found', 'python3: command not found', '명령을 찾을 수 없습니다']::text[], 'all', '컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.', array['python.org에서 파이썬 3.11 이상을 설치하세요. Windows는 설치 첫 화면에서 ''Add python.exe to PATH''를 꼭 체크하세요.', '터미널을 완전히 닫았다가 다시 열고 python --version (Mac은 python3 --version)을 입력해 버전이 나오는지 확인하세요.', 'Windows에서 Microsoft Store가 열리면 설정 > 앱 > 앱 실행 별칭에서 python.exe, python3.exe 항목을 꺼 주세요.']::text[], '나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하려는데 아래 에러가 나왔어.
+''python''은(는) 내부 또는 외부 명령
+''python'' 용어가 cmdlet
+python: 명령을 찾을 수 없습니다
+python: 명령어를 찾을 수 없음
+''python3''은(는) 내부 또는 외부 명령
+''python3'' 용어가 cmdlet
+python3: 명령을 찾을 수 없습니다
+python3: 명령어를 찾을 수 없음
+''py''은(는) 내부 또는 외부 명령', array['''python'' is not recognized', 'python: command not found', 'Python was not found', 'python3: command not found', '''python''은(는) 내부 또는 외부 명령', '''python'' 용어가 cmdlet', 'python: 명령을 찾을 수 없습니다', 'python: 명령어를 찾을 수 없음', '''python3''은(는) 내부 또는 외부 명령', '''python3'' 용어가 cmdlet', 'python3: 명령을 찾을 수 없습니다', 'python3: 명령어를 찾을 수 없음', '''py''은(는) 내부 또는 외부 명령']::text[], 'all', '컴퓨터에 파이썬이 설치되지 않았거나, 설치는 됐지만 터미널이 파이썬 위치를 모르는 상태예요.', array['python.org에서 파이썬 3.11 이상을 설치하세요. Windows는 설치 첫 화면에서 ''Add python.exe to PATH''를 꼭 체크하세요.', '터미널을 완전히 닫았다가 다시 열고 python --version (Mac은 python3 --version)을 입력해 버전이 나오는지 확인하세요.', 'Windows에서 Microsoft Store가 열리면 설정 > 앱 > 앱 실행 별칭에서 python.exe, python3.exe 항목을 꺼 주세요.']::text[], '나는 코딩 초보자야. {{os}}에서 오픈소스를 실행하려는데 아래 에러가 나왔어.
 
 {{error}}
 
@@ -254,7 +262,20 @@ python3: command not found
 node: command not found
 ''npm'' is not recognized
 npm: command not found
-npx: command not found', array['''node'' is not recognized', 'node: command not found', '''npm'' is not recognized', 'npm: command not found', 'npx: command not found']::text[], 'all', 'Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.', array['nodejs.org에서 LTS(안정) 버전을 내려받아 설치하세요.', '터미널을 완전히 닫고 다시 연 뒤 node -v 와 npm -v 를 입력해 버전 숫자가 나오는지 확인하세요.', '그래도 안 되면 컴퓨터를 재부팅한 뒤 다시 확인하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행하려는데 이 에러가 나와.
+npx: command not found
+''node''은(는) 내부 또는 외부 명령
+''node'' 용어가 cmdlet
+node: 명령을 찾을 수 없습니다
+node: 명령어를 찾을 수 없음
+''npm''은(는) 내부 또는 외부 명령
+''npm'' 용어가 cmdlet
+npm: 명령을 찾을 수 없습니다
+npm: 명령어를 찾을 수 없음
+''npx''은(는) 내부 또는 외부 명령
+''npx'' 용어가 cmdlet
+npx: 명령을 찾을 수 없습니다
+npx: 명령어를 찾을 수 없음
+''npx'' is not recognized', array['''node'' is not recognized', 'node: command not found', '''npm'' is not recognized', 'npm: command not found', 'npx: command not found', '''node''은(는) 내부 또는 외부 명령', '''node'' 용어가 cmdlet', 'node: 명령을 찾을 수 없습니다', 'node: 명령어를 찾을 수 없음', '''npm''은(는) 내부 또는 외부 명령', '''npm'' 용어가 cmdlet', 'npm: 명령을 찾을 수 없습니다', 'npm: 명령어를 찾을 수 없음', '''npx''은(는) 내부 또는 외부 명령', '''npx'' 용어가 cmdlet', 'npx: 명령을 찾을 수 없습니다', 'npx: 명령어를 찾을 수 없음', '''npx'' is not recognized']::text[], 'all', 'Node.js가 설치되지 않았거나, 설치 후 터미널을 다시 열지 않아서 명령어를 아직 모르는 상태예요.', array['nodejs.org에서 LTS(안정) 버전을 내려받아 설치하세요.', '터미널을 완전히 닫고 다시 연 뒤 node -v 와 npm -v 를 입력해 버전 숫자가 나오는지 확인하세요.', '그래도 안 되면 컴퓨터를 재부팅한 뒤 다시 확인하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 Node.js 프로젝트를 실행하려는데 이 에러가 나와.
 
 {{error}}
 
@@ -286,9 +307,10 @@ cannot import name', array['ModuleNotFoundError', 'No module named', 'ImportErro
 
 어떤 패키지를 설치해야 하는지(모듈 이름과 pip 패키지 이름이 다를 수 있음), 가상환경을 어떻게 켜고 설치하는지 명령어로 알려 줘.'),
 ('npm-eacces', 'permission', 'npm 설치 중 권한 거부(EACCES)가 날 때', 'EACCES
-permission denied
+EACCES: permission denied
 npm ERR! code EACCES
-Missing write access', array['EACCES', 'permission denied', 'npm ERR! code EACCES', 'Missing write access']::text[], 'mac', 'npm이 관리자만 쓸 수 있는 시스템 폴더에 파일을 저장하려다가 거절당한 거예요.', array['sudo 를 붙이지 말고, 전역(-g) 설치 대신 프로젝트 폴더 안에서 npm install 을 실행하세요.', '전역 설치가 꼭 필요하면 nvm으로 Node.js를 다시 설치하세요: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash 후 nvm install --lts', '이미 꼬였다면 sudo chown -R $(whoami) ~/.npm 으로 npm 폴더 소유자를 내 계정으로 바꾸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 npm 설치 중 아래 권한 오류가 났어.
+npm error code EACCES
+Missing write access', array['EACCES', 'EACCES: permission denied', 'npm ERR! code EACCES', 'npm error code EACCES', 'Missing write access']::text[], 'mac', 'npm이 관리자만 쓸 수 있는 시스템 폴더에 파일을 저장하려다가 거절당한 거예요.', array['sudo 를 붙이지 말고, 전역(-g) 설치 대신 프로젝트 폴더 안에서 npm install 을 실행하세요.', '전역 설치가 꼭 필요하면 nvm으로 Node.js를 다시 설치하세요: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash 후 nvm install --lts', '이미 꼬였다면 sudo chown -R $(whoami) ~/.npm 으로 npm 폴더 소유자를 내 계정으로 바꾸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 npm 설치 중 아래 권한 오류가 났어.
 
 {{error}}
 
@@ -315,7 +337,11 @@ KeyError', array['API key', 'OPENAI_API_KEY', '401 Unauthorized', 'Missing crede
 git: command not found
 xcrun: error: invalid active developer path
 fatal: unable to access
-Repository not found', array['''git'' is not recognized', 'git: command not found', 'xcrun: error: invalid active developer path', 'fatal: unable to access', 'Repository not found']::text[], 'all', '코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.', array['Windows: git-scm.com에서 Git을 설치 / Mac: 터미널에 xcode-select --install 입력', 'GitHub 저장소 페이지의 초록색 Code 버튼에서 HTTPS 주소를 그대로 복사해 git clone 주소 를 다시 실행하세요.', 'git 없이 받으려면 Code 버튼 > Download ZIP으로 내려받아 압축을 푸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 GitHub 저장소를 내려받으려는데 이 에러가 나왔어.
+Repository not found
+''git''은(는) 내부 또는 외부 명령
+''git'' 용어가 cmdlet
+git: 명령을 찾을 수 없습니다
+git: 명령어를 찾을 수 없음', array['''git'' is not recognized', 'git: command not found', 'xcrun: error: invalid active developer path', 'fatal: unable to access', 'Repository not found', '''git''은(는) 내부 또는 외부 명령', '''git'' 용어가 cmdlet', 'git: 명령을 찾을 수 없습니다', 'git: 명령어를 찾을 수 없음']::text[], 'all', '코드를 내려받는 도구(git)가 설치되지 않았거나, 주소가 틀렸거나, 인터넷 연결이 막혀 있어요.', array['Windows: git-scm.com에서 Git을 설치 / Mac: 터미널에 xcode-select --install 입력', 'GitHub 저장소 페이지의 초록색 Code 버튼에서 HTTPS 주소를 그대로 복사해 git clone 주소 를 다시 실행하세요.', 'git 없이 받으려면 Code 버튼 > Download ZIP으로 내려받아 압축을 푸세요.']::text[], '나는 코딩 초보자야. {{os}}에서 GitHub 저장소를 내려받으려는데 이 에러가 나왔어.
 
 {{error}}
 
@@ -350,7 +376,12 @@ has been blocked by CORS policy', array['CORS policy', 'Access-Control-Allow-Ori
 Is the docker daemon running
 error during connect
 dockerDesktopLinuxEngine
-docker: command not found', array['Cannot connect to the Docker daemon', 'Is the docker daemon running', 'error during connect', 'dockerDesktopLinuxEngine', 'docker: command not found']::text[], 'all', 'Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.', array['Docker Desktop 앱을 실행하고, 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.', 'docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.', 'Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 docker 명령을 실행했더니 아래 에러가 나왔어.
+docker: command not found
+''docker''은(는) 내부 또는 외부 명령
+''docker'' 용어가 cmdlet
+docker: 명령을 찾을 수 없습니다
+docker: 명령어를 찾을 수 없음
+''docker'' is not recognized', array['Cannot connect to the Docker daemon', 'Is the docker daemon running', 'error during connect', 'dockerDesktopLinuxEngine', 'docker: command not found', '''docker''은(는) 내부 또는 외부 명령', '''docker'' 용어가 cmdlet', 'docker: 명령을 찾을 수 없습니다', 'docker: 명령어를 찾을 수 없음', '''docker'' is not recognized']::text[], 'all', 'Docker 명령은 Docker Desktop 프로그램이 실행 중이어야 동작하는데, 그 프로그램이 꺼져 있거나 설치되지 않았어요.', array['Docker Desktop이 없다면 docker.com에서 설치하고, 있다면 앱을 실행해 고래 아이콘 상태가 Running(초록색)이 될 때까지 1~2분 기다리세요.', 'docker version 을 입력해 Client와 Server 정보가 모두 나오는지 확인하세요.', 'Windows에서 WSL 관련 오류가 나오면 관리자 PowerShell에서 wsl --update 를 실행한 뒤 재부팅하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 docker 명령을 실행했더니 아래 에러가 나왔어.
 
 {{error}}
 
@@ -477,7 +508,16 @@ To load an ES module', array['Cannot use import statement outside a module', 're
 ('pip-not-found', 'python', 'pip 명령을 찾을 수 없을 때', '''pip'' is not recognized
 pip: command not found
 pip3: command not found
-No module named pip', array['''pip'' is not recognized', 'pip: command not found', 'pip3: command not found', 'No module named pip']::text[], 'all', 'pip 가 설치되지 않았거나, 터미널이 pip 위치를 모르고 있어요.', array['pip 대신 python -m pip install 패키지 (Mac은 python3 -m pip) 로 실행해 보세요.', '그래도 안 되면 python -m ensurepip --upgrade 로 pip 를 설치하세요.', '가상환경을 만들고 활성화하면 그 안의 pip 를 바로 쓸 수 있어요.']::text[], '나는 코딩 초보자야. {{os}}에서 pip install 을 했더니 이런 에러가 났어.
+No module named pip
+''pip''은(는) 내부 또는 외부 명령
+''pip'' 용어가 cmdlet
+pip: 명령을 찾을 수 없습니다
+pip: 명령어를 찾을 수 없음
+''pip3''은(는) 내부 또는 외부 명령
+''pip3'' 용어가 cmdlet
+pip3: 명령을 찾을 수 없습니다
+pip3: 명령어를 찾을 수 없음
+''pip3'' is not recognized', array['''pip'' is not recognized', 'pip: command not found', 'pip3: command not found', 'No module named pip', '''pip''은(는) 내부 또는 외부 명령', '''pip'' 용어가 cmdlet', 'pip: 명령을 찾을 수 없습니다', 'pip: 명령어를 찾을 수 없음', '''pip3''은(는) 내부 또는 외부 명령', '''pip3'' 용어가 cmdlet', 'pip3: 명령을 찾을 수 없습니다', 'pip3: 명령어를 찾을 수 없음', '''pip3'' is not recognized']::text[], 'all', 'pip 가 설치되지 않았거나, 터미널이 pip 위치를 모르고 있어요.', array['pip 대신 python -m pip install 패키지 (Mac은 python3 -m pip) 로 실행해 보세요.', '그래도 안 되면 python -m ensurepip --upgrade 로 pip 를 설치하세요.', '가상환경을 만들고 활성화하면 그 안의 pip 를 바로 쓸 수 있어요.']::text[], '나는 코딩 초보자야. {{os}}에서 pip install 을 했더니 이런 에러가 났어.
 
 {{error}}
 
@@ -515,7 +555,11 @@ not found: manifest unknown', array['pull access denied', 'manifest unknown', 'r
 ('docker-compose-not-found', 'docker', 'docker-compose 명령을 찾을 수 없을 때', 'docker-compose: command not found
 ''docker-compose'' is not recognized
 docker: ''compose'' is not a docker command
-unknown shorthand flag: ''d'' in -d', array['docker-compose: command not found', '''docker-compose'' is not recognized', 'docker: ''compose'' is not a docker command', 'unknown shorthand flag: ''d'' in -d']::text[], 'all', '요즘 Docker는 docker-compose(하이픈) 대신 docker compose(띄어쓰기) 명령을 써요. 또는 compose 플러그인이 없어요.', array['docker-compose up -d 대신 docker compose up -d 로 실행하세요.', 'docker compose version 이 안 되면 Docker Desktop을 최신으로 업데이트하세요.', '리눅스는 공식 문서대로 docker-compose-plugin 패키지를 설치하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 README대로 compose 명령을 실행했더니 이런 에러가 났어.
+unknown shorthand flag: ''d'' in -d
+''docker-compose''은(는) 내부 또는 외부 명령
+''docker-compose'' 용어가 cmdlet
+docker-compose: 명령을 찾을 수 없습니다
+docker-compose: 명령어를 찾을 수 없음', array['docker-compose: command not found', '''docker-compose'' is not recognized', 'docker: ''compose'' is not a docker command', 'unknown shorthand flag: ''d'' in -d', '''docker-compose''은(는) 내부 또는 외부 명령', '''docker-compose'' 용어가 cmdlet', 'docker-compose: 명령을 찾을 수 없습니다', 'docker-compose: 명령어를 찾을 수 없음']::text[], 'all', '요즘 Docker는 docker-compose(하이픈) 대신 docker compose(띄어쓰기) 명령을 써요. 또는 compose 플러그인이 없어요.', array['docker-compose up -d 대신 docker compose up -d 로 실행하세요.', 'docker compose version 이 안 되면 Docker Desktop을 최신으로 업데이트하세요.', '리눅스는 공식 문서대로 docker-compose-plugin 패키지를 설치하세요.']::text[], '나는 코딩 초보자야. {{os}}에서 README대로 compose 명령을 실행했더니 이런 에러가 났어.
 
 {{error}}
 
@@ -554,10 +598,11 @@ Failed to establish a new connection', array['ECONNREFUSED', 'ERR_CONNECTION_REF
 {{error}}
 
 어느 쪽이 꺼져 있는지 확인하는 순서를 알려 줘.'),
-('script-permission-denied', 'permission', '파일 실행·접근 권한이 없다고 나올 때', 'zsh: permission denied
+('script-permission-denied', 'permission', '파일 실행·접근 권한이 없다고 나올 때', 'permission denied
+zsh: permission denied
 PermissionError
 Operation not permitted
-Access is denied', array['zsh: permission denied', 'PermissionError', 'Operation not permitted', 'Access is denied']::text[], 'all', '실행 권한이 없는 파일을 실행했거나, 쓰기 권한이 없는 폴더에 저장하려고 했어요.', array['스크립트라면 chmod +x 파일이름 으로 실행 권한을 주세요. (Mac·Linux)', '파일이 다른 프로그램(엑셀 등)에서 열려 있으면 닫고 다시 시도하세요.', '시스템 폴더 대신 내 문서·프로젝트 폴더에서 작업하세요. sudo 는 이유를 알 때만 쓰세요.']::text[], '나는 코딩 초보자야. {{os}}에서 파일을 실행하거나 저장했더니 이런 에러가 났어.
+Access is denied', array['permission denied', 'zsh: permission denied', 'PermissionError', 'Operation not permitted', 'Access is denied']::text[], 'all', '실행 권한이 없는 파일을 실행했거나, 쓰기 권한이 없는 폴더에 저장하려고 했어요.', array['파일이 다른 프로그램(엑셀, PDF 뷰어 등)에서 열려 있으면 닫고 다시 시도하세요.', '스크립트라면 chmod +x 파일이름 으로 실행 권한을 주세요. (Mac·Linux)', '시스템 폴더 대신 내 문서·프로젝트 폴더에서 작업하세요. sudo 는 이유를 알 때만 쓰세요.']::text[], '나는 코딩 초보자야. {{os}}에서 파일을 실행하거나 저장했더니 이런 에러가 났어.
 
 {{error}}
 

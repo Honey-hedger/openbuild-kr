@@ -100,7 +100,8 @@ export type RecommendResponse = {
   scratch: ProjectCard;
 };
 
-export type GuideContext = RecommendInput;
+/** "mobile" exists only in the guides. The recommend API does not take it. */
+export type GuideContext = Omit<RecommendInput, "where"> & { where: Where | "mobile" };
 
 const WHERE_SET = new Set<string>(WHERE_OPTIONS);
 const EXPERIENCE_SET = new Set<string>(EXPERIENCE_OPTIONS);
@@ -135,7 +136,8 @@ export function isAiTool(value: string): value is AiTool {
   return (AI_TOOLS as readonly string[]).includes(value);
 }
 
-export const WHERE_LABEL: Record<Where, string> = {
+export const WHERE_LABEL: Record<Where | "mobile", string> = {
+  mobile: "모바일 (설치는 PC, 사용은 폰)",
   web: "웹",
   pc: "PC",
   server: "서버",

@@ -21,7 +21,7 @@ import {
   type ScratchCost,
   type ScratchEnv,
 } from "@/lib/scratch-plan";
-import { STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
+import { isChatTool, starterHint, STARTER_KINDS, type StarterKind } from "@/lib/starter-kit";
 import { clearWizard, readAiTool, readWizard, subscribeAiTool, writeAiTool, writeWizard } from "@/lib/storage";
 import { parseScratchProgress } from "@/lib/wizard-progress";
 import { AI_TOOLS, AI_TOOL_LABEL, type AiTool } from "@/lib/types";
@@ -197,6 +197,7 @@ function ScratchBody({ goal }: { goal: string }) {
               MVP 폴더 구조와 보안 기본 원칙이 들어 있습니다.
               {tool ? ` ${AI_TOOL_LABEL[tool]}에 맞춰 ${starterMeta.filename}을 골라 두었어요.` : ""} 다른 형식으로 바꿀 수
               있습니다.
+              {isChatTool(tool) ? " 이 도구는 채팅에 먼저 붙여 넣으면 됩니다." : ""}
             </p>
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="규칙 파일 형식">
               {STARTER_KINDS.map((item) => (
@@ -223,9 +224,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 text={starterText}
                 label={`${starterMeta.filename} 복사`}
                 onCopied={() =>
-                  setHint(
-                    `복사했어요. 이제 프로젝트 폴더에 ${starterMeta.filename} 파일로 붙여넣으세요.`,
-                  )
+                  setHint(starterHint(tool, starterMeta.filename, "copy"))
                 }
               />
               <button
@@ -233,7 +232,7 @@ function ScratchBody({ goal }: { goal: string }) {
                 className="ghost-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm"
                 onClick={() => {
                   downloadText(starterMeta.filename, starterText);
-                  setHint(`내려받았어요. ${starterMeta.filename} 파일을 프로젝트 폴더 맨 위로 옮겨 두세요.`);
+                  setHint(starterHint(tool, starterMeta.filename, "download"));
                 }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />

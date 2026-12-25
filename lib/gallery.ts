@@ -1,4 +1,4 @@
-import { classifyQuery } from "./classify";
+import { classifyQuery, wantsPdfMerge } from "./classify";
 import { publicRepoUrl } from "./github-name";
 import { scoreRepo } from "./score";
 import { SEED_REPOS, type SeedRepo } from "./seed-catalog";
@@ -116,7 +116,10 @@ export function searchStore(args: {
   if (query.length === 0) return sortCards(filtered, args.sort);
 
   const needle = query.toLowerCase();
-  const textMatched = filtered.filter((card) => storeHaystack(card).includes(needle));
+  // "합치기", "합치고", "병합" are one intent: show every merge tool, not only the exact spelling.
+  const mergeIntent = wantsPdfMerge(query);
+  const isMergeTool = (card: ProjectCard) => SEED_REPOS.some((repo) => repo.fullName === card.id && repo.tags.includes("merge"));
+  const textMatched = filtered.filter((card) => storeHaystack(card).includes(needle) || (mergeIntent && isMergeTool(card)));
   const classified = query.length >= 2 ? classifyQuery(query) : null;
   const matched =
     textMatched.length > 0

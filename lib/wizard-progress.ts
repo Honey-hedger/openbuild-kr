@@ -1,4 +1,5 @@
 import { cleanGoal, parseScratchCost, parseScratchEnv, type ScratchCost, type ScratchEnv } from "./scratch-plan";
+import type { GuideStepId } from "./guide";
 import { STARTER_KINDS, type StarterKind } from "./starter-kit";
 import { isAiTool, type AiTool } from "./types";
 
@@ -17,6 +18,7 @@ export type StartProgress = {
   tool: AiTool | null;
   starter: StarterKind | null;
   goal: string;
+  stage: GuideStepId;
 };
 
 export const SCRATCH_LAST_STEP = 5;
@@ -57,5 +59,6 @@ export function parseStartProgress(raw: Record<string, unknown> | null, fallback
     tool,
     starter: parseStarter(raw.starter),
     goal: typeof raw.goal === "string" ? cleanGoal(raw.goal) : "",
+    stage: raw.stage === "run" || raw.stage === "tune" ? raw.stage : "prep",
   };
 }

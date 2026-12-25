@@ -4,13 +4,16 @@ import test from "node:test";
 import { ORDERED_AI_TOOL_TEMPLATES } from "./ai-tool-templates";
 import { classifyQuery, toGithubKeywords } from "./classify";
 import { ERROR_PATTERNS, matchErrorPattern } from "./error-patterns";
-import { filterGallery, GALLERY_CARDS, searchStore } from "./gallery";
+import { filterGallery, GALLERY_CARDS, searchStore, seedToCard } from "./gallery";
 import { parseRepoRoute, repoHref } from "./repo-route";
 import { buildSearchQueries, isSafeRepoName, parseLiveRepo } from "./github";
 import { parseReadme } from "./readme-parse";
-import { SEED_REPOS } from "./seed-catalog";
-import { buildStarterKit } from "./starter-kit";
-import { buildErrorPrompt, buildGuide } from "./guide";
+import { SEED_REPOS, seedByName } from "./seed-catalog";
+import { stepPromptsFor, withStepPrompts } from "./step-prompts";
+import { buildStarterKit, starterHint } from "./starter-kit";
+import { buildErrorPrompt, buildGuide, envNoteKo, filesToCreate } from "./guide";
+import { installSteps } from "./install-steps";
+import { usageOf } from "./usage";
 import { KEYWORD_DICTIONARY } from "./keyword-dictionary";
 import { resolveLlm, summaryLinesAreSafe } from "./llm";
 import { clientIp, createRateLimiter } from "./rate-limit";
@@ -600,7 +603,7 @@ test("saved bookmarks and wizard progress are validated on read", () => {
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, null)?.step, 3, "no tool, back to step 3");
   assert.equal(parseScratchProgress({ step: 5, env: "web", cost: "paid-ok" }, "grok")?.step, 5);
   const start = parseStartProgress({ step: 3, tool: "claude", env: "mobile", starter: "claude", goal: " a\u0000b " }, null);
-  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b" });
+  assert.deepEqual(start, { step: 3, env: "mobile", tool: "claude", starter: "claude", goal: "a b", stage: "prep" });
   assert.equal(parseStartProgress({ step: 3 }, null)?.step, 1);
 });
 
@@ -672,4 +675,161 @@ test("sitemap, robots and page metadata point at the public site", () => {
     index: false,
     follow: true,
   });
+});
+
+const OFFLINE = {
+  search: async () => ({ ok: false as const, reason: "error" as const }),
+  hydrate: async () => new Map<string, { stars: number; pushedAt: string }>(),
+};
+
+test("uppercase words are classified like lowercase ones, and merging a PDF finds merge tools", async () => {
+  for (const [upper, lower] of [
+    ["PDF 여러 개를 합치고 싶어", "pdf 여러 개를 합치고 싶어"],
+    ["YouTube 영상 요약", "youtube 영상 요약"],
+    ["Telegram 봇", "telegram 봇"],
+    ["XLSX 정리", "xlsx 정리"],
+  ]) {
+    assert.deepEqual(classifyQuery(upper), classifyQuery(lower), upper);
+    assert.equal(classifyQuery(upper).matched, true, upper);
+  }
+  const result = await recommend(
+    { query: "PDF 여러 개를 합치고 싶어", where: "recommend", experience: "none", ops: "free-local" },
+    new Headers(),
+    OFFLINE,
+  );
+  const top = result.repos.slice(0, 3).map((repo) => repo.id);
+  assert.ok(top.includes("py-pdf/pypdf") && top.includes("pdfarranger/pdfarranger"), top.join(", "));
+  // Asking for a table still finds table tools first.
+  assert.ok(classifyQuery("PDF에서 표를 뽑아 합치기").tags.includes("table"));
+});
+
+test("the first-run prompt creates a script the repo does not ship", () => {
+  const card = (name: string) => withStepPrompts(seedToCard(seedByName(name)!));
+  const context = { ...base, query: "PDF 여러 개를 합치고 싶어" };
+  assert.deepEqual(filesToCreate(card("py-pdf/pypdf")), ["merge.py"]);
+  assert.deepEqual(filesToCreate(card("ranaroussi/yfinance")), ["prices.py"]);
+  assert.deepEqual(filesToCreate(card("Comfy-Org/ComfyUI")), [], "an app ships its own main.py");
+  for (const tool of AI_TOOLS) {
+    const run = buildGuide(card("py-pdf/pypdf"), context, tool)[1].prompt;
+    assert.match(run, /merge\.py 파일은 저장소에 들어 있지 않고 아직 없다/);
+    assert.ok(run.includes(stepPromptsFor("py-pdf/pypdf")!.run), "the repo's own run prompt is used");
+  }
+});
+
+test("the visitor's goal replaces the repo's sample request", () => {
+  const card = withStepPrompts(seedToCard(seedByName("ranaroussi/yfinance")!));
+  const sample = card.stepPrompts!.customize;
+  const goal = "주식 차트를 그리고 싶어";
+  const own = buildGuide(card, { ...base, query: goal }, "chatgpt")[2].prompt;
+  assert.ok(own.includes(goal));
+  assert.equal(own.includes(sample), false, "no competing request");
+  const noGoal = buildGuide(card, { ...base, query: card.headlineKo! }, "chatgpt", { ownGoal: false })[2].prompt;
+  assert.ok(noGoal.includes(sample));
+});
+
+test("no prompt claims work the visitor has not done yet", () => {
+  const card = withStepPrompts(seedToCard(seedByName("py-pdf/pypdf")!));
+  const plan = buildScratchPlan("출석 체크 앱", "mobile", "free-local");
+  for (const tool of AI_TOOLS) {
+    const [prep] = buildGuide(card, { ...base, query: "PDF 합치기" }, tool);
+    assert.doesNotMatch(prep.prompt, /실행에 성공했어|실행됐어|방금 GitHub에서 받은|붙여넣는 README/, tool);
+    const scratch = buildScratchPrompt(plan, tool);
+    assert.doesNotMatch(scratch, /GitHub 프로젝트를 내려받아|로컬에서 실행해 줘|설치는 끝났|README 내용을/, tool);
+    assert.match(scratch.split("\n")[0], /새 프로젝트를 처음부터/, tool);
+  }
+  // The wizard opens on the install prompt, and a saved stage is validated.
+  assert.equal(parseStartProgress({ step: 4, tool: "claude" }, null)?.stage, "prep");
+  assert.equal(parseStartProgress({ step: 4, tool: "claude", stage: "run" }, null)?.stage, "run");
+  assert.equal(parseStartProgress({ step: 4, tool: "claude", stage: "x" }, null)?.stage, "prep");
+});
+
+test("permission errors are diagnosed by who raised them", () => {
+  const cases: Array<[string, string]> = [
+    ["PermissionError: [Errno 13] Permission denied: 'merged.pdf'", "script-permission-denied"],
+    ["ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: '/usr/lib'", "script-permission-denied"],
+    ["bash: ./run.sh: Permission denied", "script-permission-denied"],
+    ["npm ERR! code EACCES\nnpm ERR! Error: EACCES: permission denied, mkdir '/usr/lib/node_modules'", "npm-eacces"],
+    ["npm error code EACCES\nnpm error syscall mkdir\nnpm error Error: EACCES: permission denied", "npm-eacces"],
+    ["git@github.com: Permission denied (publickey).", "git-publickey"],
+    ["permission denied while trying to connect to the Docker daemon socket", "docker-permission-denied"],
+  ];
+  for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
+});
+
+test("Korean Windows 'command not found' logs reach the right pattern", () => {
+  const cases: Array<[string, string]> = [
+    ["'python'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는\n배치 파일이 아닙니다.", "python-not-found"],
+    ["pip : 'pip' 용어가 cmdlet, 함수, 스크립트 파일 또는 실행할 수 있는 프로그램 이름으로 인식되지 않습니다.", "pip-not-found"],
+    ["'npm'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.", "node-not-found"],
+    ["git : 'git' 용어가 cmdlet, 함수, 스크립트 파일 이름으로 인식되지 않습니다.", "git-not-found"],
+    ["'docker'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는 배치 파일이 아닙니다.", "docker-daemon-not-running"],
+    ["bash: npm: 명령어를 찾을 수 없음", "node-not-found"],
+  ];
+  for (const [log, id] of cases) assert.equal(matchErrorPattern(log)?.id, id, log);
+});
+
+test("install rows add the activation step, link releases, and copy only real commands", () => {
+  const pypdf = installSteps(seedByName("py-pdf/pypdf")!.install, { kind: "repo", id: "py-pdf/pypdf" });
+  assert.deepEqual(pypdf.map((step) => step.kind), ["command", "activate", "command"]);
+  const arranger = seedByName("pdfarranger/pdfarranger")!;
+  const [first] = installSteps(arranger.install, { kind: "repo", id: arranger.fullName });
+  assert.deepEqual(first.kind === "text" && first.href, "https://github.com/pdfarranger/pdfarranger/releases");
+  assert.match(first.kind === "text" ? first.text : "", /윈도우/);
+  assert.ok(seedByName("Stirling-Tools/Stirling-PDF")!.run[0].startsWith("docker run "));
+  assert.match(seedByName("ranaroussi/yfinance")!.install.join(" "), /matplotlib openpyxl/);
+  const prep = buildGuide(seedToCard(seedByName("py-pdf/pypdf")!), { ...base, query: "PDF 합치기" }, "grok")[0].prompt;
+  assert.match(prep, /가상환경 켜기: 윈도우/);
+});
+
+test("a phone choice stays a phone choice in the prompt", () => {
+  const card = seedToCard(seedByName("py-pdf/pypdf")!);
+  for (const step of buildGuide(card, { ...base, query: "PDF 합치기", where: "mobile" }, "chatgpt")) {
+    assert.match(step.prompt, /어디서: 모바일/);
+    assert.match(step.prompt, /설치와 실행은 PC에서/);
+  }
+  assert.match(envNoteKo(card, "mobile"), /폰에 설치할 수 없어요/);
+  assert.doesNotMatch(envNoteKo(seedToCard(seedByName("localsend/localsend")!), "mobile"), /설치할 수 없어요/);
+});
+
+test("rule files go to the chat for chat tools and to the folder for editors", () => {
+  for (const tool of ["chatgpt", "claude", "grok"] as const) {
+    assert.doesNotMatch(starterHint(tool, "AI-INSTRUCTIONS.md", "copy") + starterHint(tool, "AI-INSTRUCTIONS.md", "download"), /폴더/);
+  }
+  for (const tool of ["cursor", "claude-code"] as const) assert.match(starterHint(tool, "CLAUDE.md", "copy"), /폴더/);
+});
+
+test("cards say whether code is needed, and stay silent outside the catalog", () => {
+  assert.equal(usageOf({ id: "py-pdf/pypdf" }), "code");
+  assert.equal(usageOf({ id: "pdfarranger/pdfarranger" }), "app");
+  assert.equal(usageOf({ id: "Stirling-Tools/Stirling-PDF" }), "setup");
+  assert.equal(usageOf({ id: "yt-dlp/yt-dlp" }), "command");
+  assert.equal(usageOf({ id: "someone/unknown" }), null);
+});
+
+test("merge searches show every PDF merge tool, and only for PDF", () => {
+  const find = (query: string) =>
+    searchStore({ query, category: "all", difficulty: "all", sort: "popular" }).map((card) => card.id);
+  for (const query of ["합치기", "PDF 합치기", "PDF 여러 개를 합치고 싶어"]) {
+    const ids = find(query);
+    for (const id of ["py-pdf/pypdf", "pdfarranger/pdfarranger", "Stirling-Tools/Stirling-PDF"]) assert.ok(ids.includes(id), `${query}: ${id}`);
+    assert.ok(ids.length < 10, `${query} stays focused (${ids.length})`);
+  }
+  assert.equal(classifyQuery("엑셀 파일 합치기").tags.includes("merge"), false);
+  assert.equal(classifyQuery("영상 합치기").tags.includes("merge"), false);
+});
+
+test("new-project plans match the environment and keep records", () => {
+  const goal = "우리 반 출석 체크 앱";
+  for (const env of SCRATCH_ENVS) {
+    const plan = buildScratchPlan(goal, env, "free-deploy");
+    const mvp = plan.mvp.join("\n");
+    assert.match(mvp, /출석·지각·결석/, env);
+    assert.match(mvp, /저장: /, env);
+    assert.doesNotMatch(mvp, /짧은 파이썬 스크립트/, env);
+    assert.match(buildScratchPrompt(plan, "claude"), /저장: /);
+  }
+  assert.match(buildScratchPlan(goal, "web", "free-deploy").mvp.join(" "), /무료 호스팅은 다시 시작하면/);
+  const other = buildScratchPlan("동아리 소개 페이지", "mobile", "free-local");
+  assert.doesNotMatch(buildScratchStarter(other, "generic"), /파이썬 스크립트/);
+  assert.match(buildScratchPrompt(other, "claude"), /세 개까지 먼저 제안/);
 });

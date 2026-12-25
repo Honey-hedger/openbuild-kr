@@ -10,6 +10,8 @@ export type AiToolTemplate = {
     step1: string;
     step2: string;
     step3: string;
+    /** Opens the /scratch prompt, where no project exists yet. */
+    scratch: string;
   };
   error119PrefixKo: string;
 };
